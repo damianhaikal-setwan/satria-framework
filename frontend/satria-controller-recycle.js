@@ -18,7 +18,7 @@ function satriaRecycleMove(collection,id){
  if(window.SATRIA_CLOUD_CONFIGURED){
    const api=window.SATRIA_CLOUD_TRASH;
    if(!api?.ready){toast('Cloud belum siap atau akun belum masuk. Data tidak dihapus.');return false}
-   api.archive(collection,id).catch(err=>toast('Arsip cloud dibatalkan: '+err.message));
+   api.archive(collection,id).catch(err=>toast('Status arsip cloud: '+err.message));
    return false; // cloud mutation & refreshed state are asynchronous and server-owned
  }
  if(satriaRecycleBlocked())return false;
