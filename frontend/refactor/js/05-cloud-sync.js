@@ -178,7 +178,9 @@
       clearCloudTrash();
       await pull({discardConfirmed:true,source:'trash'});
       if(!sameSession(context))return false;
-      if(!cloudStateReady)throw Error('Transaksi selesai di server, tetapi pemuatan ulang data cloud gagal. Tarik cloud secara manual.');
+      if(!cloudStateReady||version<Number(data.version))throw Error('Transaksi selesai di server, tetapi pemuatan ulang data cloud belum terkonfirmasi. Tarik cloud secara manual.');
+      if(operation==='archive'&&collectionOrId==='rupBank'&&(S.rupBank||[]).some(r=>String(r.id)===String(recordId)))
+        throw Error('Arsip tercatat di server, tetapi ID RUP masih aktif. Periksa konsistensi Bank RUP dan Sampah di Supabase; jangan ulangi penghapusan.');
       await loadCloudTrash(true);
       if(!sameSession(context))return false;
       if(operation==='archive'&&collectionOrId==='paket'){
@@ -577,7 +579,10 @@
       const projected=member.role==='admin'?null:cloudScope.project(data.payload,receivedScope,member.role);
       const assignedOpds=projected?projected.assignedOpds:'all';
       const assignedYears=projected?projected.assignedYears:null;
-      const safePayload=projected?projected.payload:data.payload;
+      // A legacy admin snapshot can omit rupBank. Never retain the preceding
+      // browser's Bank RUP via Object.assign when the server omits that key.
+      const safePayload=projected?projected.payload:{...data.payload,rupBank:data.payload.rupBank??[]};
+      if(!Array.isArray(safePayload.rupBank))throw Error('Respons Bank RUP cloud tidak valid.');
       const ui={...(S.ui||{})};
       Object.assign(S,safePayload,{ui,log:[],dirty:false,chat:[],chatCtx:null});
       if(projected)member.scope=projected.scope;
