@@ -1,0 +1,20 @@
+// Regression for missing legacy RUP array and post-archive confirmation.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const js=fs.readFileSync(path.join(root,'frontend/refactor/js/05-cloud-sync.js'),'utf8');
+const sql=fs.readFileSync(path.join(root,'supabase/migrations/20261113000100_satria_rup_trash_exclusivity.sql'),'utf8');
+const projection=js.slice(js.indexOf('const safePayload=projected?'),js.indexOf('const ui={...(S.ui||{})}',js.indexOf('const safePayload=projected?')));
+const project=new Function('projected','data',projection+'return safePayload;');
+assert.deepEqual(project(null,{payload:{paket:[]}}).rupBank,[]);
+assert.throws(()=>project(null,{payload:{rupBank:{}}}),/tidak valid/);
+assert.deepEqual(project(null,{payload:{rupBank:[{id:'r1'}]}}).rupBank,[{id:'r1'}]);
+const guard=js.slice(js.indexOf('if(!cloudStateReady||version<Number(data.version))'),js.indexOf('await loadCloudTrash(true);',js.indexOf('if(!cloudStateReady||version<Number(data.version))')));
+const verify=new Function('cloudStateReady','version','data','operation','collectionOrId','S','recordId',guard);
+assert.throws(()=>verify(true,4,{version:5},'archive','rupBank',{rupBank:[]},'r1'),/belum terkonfirmasi/);
+assert.throws(()=>verify(true,5,{version:5},'archive','rupBank',{rupBank:[{id:'r1'}]},'r1'),/masih aktif/);
+assert.doesNotThrow(()=>verify(true,5,{version:5},'archive','rupBank',{rupBank:[{id:'r2'}]},'r1'));
+assert.doesNotThrow(()=>verify(true,5,{version:5},'restore','rupBank',{rupBank:[{id:'r1'}]},'r1'));
+assert.match(sql,/deferrable initially deferred/i);
+assert.match(sql,/t\.restored_at is null/);
+assert.match(sql,/t\.record_id=r\.value->>'id'/);
+console.log('PASS Bank RUP: legacy snapshot, archive version/identity checks, restore allowance, SQL contract (not live PostgreSQL)');
