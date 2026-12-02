@@ -2504,7 +2504,7 @@ document.addEventListener('click',e=>{
    toast('Relasi RUP diperbarui. Periksa kode RUP utama dan pagu paket.');return render();
  }
 
- if(a==='rupremove'){const r=(S.rupBank||[]).find(x=>x.id===id);if(!r)return;if([...(S.paket||[]),...(S.sampah||[]).filter(e=>e.collection==='paket').map(e=>e.record)].some(p=>satriaRupLinked(p,r))){toast('RUP masih terhubung dengan paket. Jangan hapus referensi yang telah dipakai; buka paket terkait terlebih dahulu.');return}if(!confirm('Pindahkan RUP '+r.rup+' ke Sampah? Bisa dipulihkan.'))return;if(satriaRecycleMove('rupBank',id))render();return}
+ if(a==='rupremove'){const r=(S.rupBank||[]).find(x=>x.id===id);if(!r)return;if((S.paket||[]).some(p=>satriaRupLinked(p,r))){toast('RUP masih digunakan paket aktif. Pindahkan atau lepaskan paket terkait terlebih dahulu.');return}if(!confirm('Pindahkan RUP '+r.rup+' ke Sampah? Bisa dipulihkan. Jika ada paket terkait di Sampah, pulihkan RUP terlebih dahulu sebelum paket.'))return;if(satriaRecycleMove('rupBank',id))render();return}
  if(a==='satriaFixDemoSub'){
    const count=satriaSubDemoJumlah();
    if(!count){toast('Tidak ada subkegiatan demo pada paket/Bank RUP.');return render()}
