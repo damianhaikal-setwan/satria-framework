@@ -990,7 +990,7 @@ header button[data-act="export"]{
 
 
 /* Daftar Paket — kartu berukuran alami; tidak memakai baris virtual tinggi tetap. */
-#main .satria-paket-toolbar #pSubFilter,#main .satria-paket-toolbar #pSubGroup{flex:1 1 210px;min-width:0;max-width:100%;width:auto;min-height:40px;text-overflow:ellipsis}
+#main .satria-paket-toolbar #pStageFilter,#main .satria-paket-toolbar #pSubFilter,#main .satria-paket-toolbar #pSubGroup{flex:1 1 210px;min-width:0;max-width:100%;width:auto;min-height:40px;text-overflow:ellipsis}
 #main .satria-paket-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px;align-items:stretch}
 #main .satria-paket-list-item{display:flex;flex-direction:column;min-width:0;max-width:100%;overflow:visible;box-sizing:border-box}
 #main .satria-paket-list-item .satria-mobile-paket-title{white-space:normal;overflow-wrap:anywhere;max-height:none}
