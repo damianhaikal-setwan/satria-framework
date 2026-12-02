@@ -987,3 +987,24 @@ header button[data-act="export"]{
 
 @media(max-width:1030px){.satria-lap-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:640px){.satria-lap-metrics{grid-template-columns:minmax(0,1fr)!important}}
+
+
+/* Daftar Paket — kartu berukuran alami; tidak memakai baris virtual tinggi tetap. */
+#main .satria-paket-toolbar #pSubFilter,#main .satria-paket-toolbar #pSubGroup{flex:1 1 210px;min-width:0;max-width:100%;width:auto;min-height:40px;text-overflow:ellipsis}
+#main .satria-paket-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px;align-items:stretch}
+#main .satria-paket-list-item{display:flex;flex-direction:column;min-width:0;max-width:100%;overflow:visible;box-sizing:border-box}
+#main .satria-paket-list-item .satria-mobile-paket-title{white-space:normal;overflow-wrap:anywhere;max-height:none}
+#main .satria-paket-sub-panel{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--bd);border-inline-start:4px solid var(--acc);border-radius:12px;background:var(--card-2);min-width:0}
+#main .satria-paket-sub-panel.is-empty{border-inline-start-color:var(--mut)}
+#main .satria-paket-sub-label{font-size:11px;letter-spacing:.065em;font-weight:800;color:var(--mut)}
+#main .satria-paket-sub-text{font-size:14px;line-height:1.55;color:var(--ink);font-weight:750;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;max-height:none;overflow:visible;display:block}
+#main .satria-paket-sub-code{color:var(--mut);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+#main .satria-paket-list-amount{grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));margin-top:auto;padding-top:12px}
+#main .satria-paket-list-item .satria-mobile-paket-footer{margin-top:0}
+#main .satria-paket-sub-group{margin:0 0 20px;min-width:0}
+#main .satria-paket-sub-group h3{font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:4px}
+#main .satria-paket-sub-group>p{margin:0 0 10px}
+#main .satria-paket-list-pagination{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:16px;margin-top:16px;border-top:1px solid var(--bd);font-size:12px;color:var(--mut)}
+#main .satria-paket-list-pagination .row{flex-wrap:wrap;align-items:center;gap:8px}
+#main .satria-paket-list-pagination button{white-space:normal;min-height:40px}
+@media(max-width:767px){#main .satria-paket-list-grid{grid-template-columns:minmax(0,1fr)}#main .satria-paket-sub-text{font-size:14px}#main .satria-paket-list-item{padding:12px}#main .satria-paket-list-pagination{align-items:flex-start}#main .satria-paket-list-pagination .row{width:100%;justify-content:space-between}}
