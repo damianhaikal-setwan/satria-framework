@@ -10,7 +10,7 @@
     set:    {Admin:'rw', Operator:'r',  Viewer:'r'}
   };
   const WRITE_ACT = /new|add|tambah|save|simpan|del|hapus|remove|reset|import|impor|copy|edit|update|assign|create|archiv|arsip|pulih|upload|toggle/i;
-  const FREE_CONTROL = /^(qPaket|mSearch|pLife|selPaket)$/;
+  const FREE_CONTROL = /^(qPaket|mSearch|pLife|pSubFilter|pSubGroup|selPaket)$/;
   const role = () => (typeof cur === 'function' && cur().role) || 'Viewer';
   function canEditPage(page){ const m = LOCK[page]; if(!m) return true; return (m[role()] || '').includes('w'); }
   const locked = () => !canEditPage(S.ui.page);

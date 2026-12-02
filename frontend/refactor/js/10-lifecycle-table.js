@@ -9,7 +9,7 @@
     return `<div class="row" style="gap:8px;margin:8px 0;align-items:center"><span class="pill">Siklus: ${esc(label)}</span>${btn}</div>`;
   };
   document.addEventListener('change', e => {
-    if(e.target && e.target.id === 'pLife'){ S.ui.plife = e.target.value; render(); }
+    if(e.target && e.target.id === 'pLife'){ S.ui.plife = e.target.value; S.ui.paketSubFilter = 'all'; S.ui.paketListPage = 1; render(); }
   });
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('[data-act="arsipPaket"],[data-act="pulihkanPaket"]');
