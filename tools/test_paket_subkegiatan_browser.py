@@ -39,7 +39,56 @@ with sync_playwright() as api:
       const modal=document.getElementById('satriaCloudModal');if(modal){modal.hidden=true;modal.style.display='none';}
       window.qaData=JSON.stringify(persistable());window.qaRevision=persistRevision;
     }''')
+    table_rows=page.locator('#paketTableResult .satria-paket-data-table tbody tr')
+    assert page.locator('#pListView').input_value()=='auto'
+    assert table_rows.count()==24
+    for width in [1440,1024]:
+        page.set_viewport_size({'width':width,'height':900})
+        long=table_rows.first.locator('.satria-paket-sub-text')
+        metrics=long.evaluate('''e=>({h:e.clientHeight,sh:e.scrollHeight,w:e.clientWidth,sw:e.scrollWidth,font:getComputedStyle(e).fontSize,visible:e.getBoundingClientRect().width>0})''')
+        assert metrics['h']>=metrics['sh'] and metrics['w']>=metrics['sw'] and metrics['visible'] and float(metrics['font'][:-2])>=14,(width,metrics)
+        assert '9.99.01' not in table_rows.first.inner_text()
+        assert long.evaluate("e=>e.closest('td').getBoundingClientRect().width > e.closest('tr').children[1].getBoundingClientRect().width")
+        assert page.locator('.satria-paket-data-table thead th').first.evaluate("e=>getComputedStyle(e).position")=='sticky'
+        print('PASS table full subkegiatan text',width,metrics)
+    page.set_viewport_size({'width':390,'height':900});page.wait_for_timeout(100)
     cards=page.locator('#paketTableResult .satria-paket-list-item')
+    assert cards.count()==24 and table_rows.count()==0
+    page.locator('#pListView').select_option('table')
+    assert table_rows.count()==24 and cards.count()==0
+    assert page.locator('.satria-paket-table-scroll').evaluate('e=>e.scrollWidth>e.clientWidth')
+    assert table_rows.first.locator('.satria-paket-sub-text').evaluate('e=>e.scrollHeight===e.clientHeight')
+    page.locator('#pStageFilter').select_option('Survei')
+    assert table_rows.count()==1 and 'Paket uji 3' in table_rows.first.inner_text()
+    assert 'Total pagu' in page.locator('.satria-paket-filter-summary').inner_text()
+    assert '1.000.000' in page.locator('.satria-paket-filter-summary').inner_text()
+    page.locator('#pListView').select_option('card')
+    assert cards.count()==1 and table_rows.count()==0
+    assert page.locator('#pStageFilter').input_value()=='Survei'
+    page.locator('#pStageFilter').select_option('all')
+    page.locator('#pListView').select_option('table')
+    page.locator('#pListSort').select_option('name')
+    assert table_rows.count()==24
+    page.locator('#pSubGroup').select_option('sub')
+    assert page.locator('.satria-paket-sub-group .satria-paket-data-table').count()>1
+    assert all('9.99.01' not in t for t in page.locator('.satria-paket-sub-group h3').all_inner_texts())
+    page.locator('[data-paket-page="2"]').click(force=True)
+    assert table_rows.count()==4 and table_rows.first.locator('.paket-cell-no').inner_text()=='25'
+    page.locator('#pListView').select_option('card')
+    assert cards.count()==4
+    page.locator('#pSubGroup').select_option('none')
+    page.locator('#pListSort').select_option('seq')
+    # about:blank test pages cannot use real origin storage; exercise the storage contract
+    # with a temporary localStorage stub, then restore the browser's original descriptor.
+    assert page.evaluate('''()=>{
+      const original=Object.getOwnPropertyDescriptor(window,'localStorage'), saved=new Map();
+      Object.defineProperty(window,'localStorage',{configurable:true,value:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)}});
+      try{paketSetView('card');paketViewChoice=undefined;return paketViewPreference()==='card'&&saved.get(PAKET_VIEW_KEY)==='card';}
+      finally{if(original)Object.defineProperty(window,'localStorage',original);else delete window.localStorage;}
+    }''')
+    page.evaluate('render()')
+    assert page.locator('#pListView').input_value()=='card'
+    print('PASS responsive default, manual override, local preference, table filtering, grouping and pagination')
     assert cards.count()==24,cards.count()
     assert '28 paket' in page.locator('.satria-result-count').inner_text()
     assert '9.99.01' not in cards.nth(0).inner_text()
@@ -103,6 +152,11 @@ with sync_playwright() as api:
     select('pStageFilter','Draf');select('pSubFilter','missing');select('pSubGroup','sub')
     assert cards.count()==1
     assert page.evaluate("!canWrite() && S.ui.paketSubFilter==='missing' && S.ui.paketListGroup==='sub'")
+    page.locator('#pListView').select_option('table')
+    assert table_rows.count()==1 and page.evaluate("!canWrite()")
+    page.locator('#pListSort').select_option('stage')
+    assert page.locator('#pListSort').input_value()=='stage'
+    assert page.evaluate('JSON.stringify(persistable())===window.qaData && persistRevision===window.qaRevision')
     assert not errors,errors
     print('PASS search, group, pagination, missing/demo values, master fallback, OPD/TA scope, Viewer and no persistence changes')
     browser.close()
