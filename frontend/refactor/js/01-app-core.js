@@ -545,7 +545,7 @@ function paketSubInfo(p){
  const extraCode=code&&!label.includes(code)?code:'';
  const display=[label,extraCode].filter(Boolean).join(' · ');
  const key=display?'sub:'+display.replace(/\s+/g,' ').trim().toLocaleLowerCase('id-ID'):'missing';
- return {label,extraCode,key,display:display||'Sub Kegiatan belum diisi'};
+ return {label,extraCode,key,display:label||'Sub Kegiatan belum diisi'};
 }
 function paketListBase(){
  let base=filt();
@@ -584,7 +584,7 @@ function paketListCard(p){
  return `<article class="satria-mobile-paket-card satria-paket-list-item">
   <div class="satria-mobile-paket-meta"><span>RUP ${esc(p.rup||'-')}</span><span>TA ${esc(p.tahun)}</span></div>
   <a class="satria-mobile-paket-title" href="${esc(href)}">${esc(p.nama||'Paket tanpa nama')}</a>
-  <div class="satria-paket-sub-panel${sub.label?'':' is-empty'}"><span class="satria-paket-sub-label">SUB KEGIATAN</span><strong class="satria-paket-sub-text">${esc(sub.label||'Belum diisi')}</strong>${sub.extraCode?`<small class="satria-paket-sub-code">Kode referensi: ${esc(sub.extraCode)}</small>`:''}</div>
+  <div class="satria-paket-sub-panel${sub.label?'':' is-empty'}"><span class="satria-paket-sub-label">SUB KEGIATAN</span><strong class="satria-paket-sub-text">${esc(sub.label||'Belum diisi')}</strong></div>
   <div class="satria-mobile-paket-amount satria-paket-list-amount"><div><small>Pagu</small><b>${rp(p.pagu)}</b></div><div><small>HPS</small><b>${rp(hps(p))}</b></div><div><small>Nilai kontrak</small><b>${rp(kontrak(p))}</b></div></div>
   <div class="satria-mobile-paket-footer">${pill(p)}<a href="${esc(href)}">Buka detail →</a></div>
  </article>`;
