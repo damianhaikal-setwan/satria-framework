@@ -30,8 +30,8 @@
       "sha256": "740990351d603f40397c792442f560b88bcd394437ddf322c28f46fcbd16cff0"
     },
     "frontend/refactor/css/02-legacy-theme-print.css": {
-      "bytes": 108028,
-      "sha256": "3381fd8f60c114b5bbdf1db643d479cef71b845d7975584506326c1a1fd3950a"
+      "bytes": 108070,
+      "sha256": "a526bb67ce3b81c5a60cd312c43b8251ecc6e5fddffcc2ef44749c600a1bb293"
     },
     "frontend/refactor/css/03-dpp-control-panel.css": {
       "bytes": 2303,
@@ -126,8 +126,8 @@
       "sha256": "a97afcc635b2ef663c637179d08ed8df046f5a2e6e7ef003ba4be98e02123110"
     },
     "frontend/refactor/js/01-app-core.js": {
-      "bytes": 338257,
-      "sha256": "5597136986efc1078aa93ccbc366664643810d819f10c725f5ab998120e6d587"
+      "bytes": 339036,
+      "sha256": "1004f829225df887cf0f5c5e8dfaf6170066b6e4c118a1454448586656067cc7"
     },
     "frontend/refactor/js/02-premium-ui.js": {
       "bytes": 3603,
@@ -162,8 +162,8 @@
       "sha256": "c6ecdfe966db6586aea1c2dd72aeaf4948847b0c6e88633f2a9755e64d645d57"
     },
     "frontend/refactor/js/11-access-guard.js": {
-      "bytes": 2567,
-      "sha256": "25c46243a9a53dc3f3996d9928f7ee623b9458f1c3483c18393298fda9aba639"
+      "bytes": 2580,
+      "sha256": "cd1ad201c1f5467f920c7ad969ccee070652f303e86d5b7f606230856e2f6c0b"
     },
     "frontend/refactor/js/12-document-field-navigation.js": {
       "bytes": 8497,
@@ -418,8 +418,8 @@
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7679,
-      "sha256": "a69c3a9438b860a8884e239733e284588f279636ca78cfbad5cd152808c99c51"
+      "bytes": 7693,
+      "sha256": "2448ef4b4cf008b764fbff1d02356a03d2db124145b926ac28ea5ae2d5f3d9a5"
     }
   }
 }
