@@ -1007,3 +1007,32 @@ header button[data-act="export"]{
 #main .satria-paket-list-pagination .row{flex-wrap:wrap;align-items:center;gap:8px}
 #main .satria-paket-list-pagination button{white-space:normal;min-height:40px}
 @media(max-width:767px){#main .satria-paket-list-grid{grid-template-columns:minmax(0,1fr)}#main .satria-paket-sub-text{font-size:14px}#main .satria-paket-list-item{padding:12px}#main .satria-paket-list-pagination{align-items:flex-start}#main .satria-paket-list-pagination .row{width:100%;justify-content:space-between}}
+
+
+/* Daftar Paket — mode tabel terisolasi, tinggi baris alami dan nama Sub Kegiatan utuh. */
+#main .satria-paket-toolbar :is(#pListView,#pListSort){flex:1 1 160px;min-width:0;max-width:100%;width:auto;min-height:40px}
+#main .satria-paket-card,#main #paketTableResult{min-width:0;max-width:100%}
+#main .satria-paket-table-scroll{display:block;max-width:100%;min-width:0;overflow:auto;max-height: min(70vh,760px);border:1px solid var(--bd);border-radius:12px;overscroll-behavior-inline:contain;scrollbar-gutter:stable}
+#main .satria-paket-data-table{display:table;width:100%;min-width:860px;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;color:var(--ink)}
+#main .satria-paket-data-table .paket-col-no{width:5%}
+#main .satria-paket-data-table .paket-col-name{width:24%}
+#main .satria-paket-data-table .paket-col-sub{width:39%}
+#main .satria-paket-data-table .paket-col-money{width:18%}
+#main .satria-paket-data-table .paket-col-stage{width:14%}
+#main .satria-paket-data-table :is(th,td){height:auto;max-height:none;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;vertical-align:top;text-align:left;padding:12px 10px;line-height:1.5;font-size:14px;text-overflow:clip;overflow:visible}
+#main .satria-paket-data-table thead th{position:sticky;top:0;z-index:2;background:var(--card-solid);border-bottom:2px solid var(--bd);font-size:12px;color:var(--ink);text-transform:none;letter-spacing:0}
+#main .satria-paket-data-table tbody tr:nth-child(even) td{background:var(--card-2)}
+#main .satria-paket-data-table tbody tr:nth-child(odd) td{background:var(--card-solid)}
+#main .satria-paket-data-table tbody tr:hover td{background:var(--bg-2)}
+#main .satria-paket-data-table .satria-paket-sub-text{font-size:14px;line-height:1.55;max-height:none;overflow:visible;white-space:pre-wrap!important;-webkit-line-clamp:unset}
+#main .satria-paket-data-table .satria-paket-table-name{display:block;font-weight:700;color:var(--acc);white-space:normal;overflow-wrap:anywhere}
+#main .satria-paket-data-table small{display:block;color:var(--mut);font-size:12px;margin-top:4px;white-space:normal;overflow-wrap:anywhere}
+#main .satria-paket-data-table .paket-cell-money b{display:block;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#main .satria-paket-data-table .pill{white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere}
+#main .satria-paket-data-table .satria-paket-detail-link{display:block;margin-top:8px;font-size:12px;color:var(--acc);font-weight:700}
+#main .satria-paket-filter-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px 24px;padding:12px;margin:0 0 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card-2)}
+#main .satria-paket-filter-summary span,#main .satria-paket-filter-summary small{font-size:12px;color:var(--mut)}
+#main .satria-paket-filter-summary div{min-width:0;overflow-wrap:anywhere}
+#main .satria-paket-filter-summary small,#main .satria-paket-filter-summary b{display:block}
+#main .satria-paket-filter-summary b{font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:767px){#main .satria-paket-table-scroll{max-height:65vh}#main .satria-paket-filter-summary{gap:10px 16px}}
