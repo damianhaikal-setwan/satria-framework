@@ -998,7 +998,6 @@ header button[data-act="export"]{
 #main .satria-paket-sub-panel.is-empty{border-inline-start-color:var(--mut)}
 #main .satria-paket-sub-label{font-size:11px;letter-spacing:.065em;font-weight:800;color:var(--mut)}
 #main .satria-paket-sub-text{font-size:14px;line-height:1.55;color:var(--ink);font-weight:750;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;max-height:none;overflow:visible;display:block}
-#main .satria-paket-sub-code{color:var(--mut);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 #main .satria-paket-list-amount{grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr));margin-top:auto;padding-top:12px}
 #main .satria-paket-list-item .satria-mobile-paket-footer{margin-top:0}
 #main .satria-paket-sub-group{margin:0 0 20px;min-width:0}
