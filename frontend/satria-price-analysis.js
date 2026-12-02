@@ -378,7 +378,7 @@ function docChecks(p){const a=getAnalysis(p);return [
  {id:'sources',label:'Harga produk dan tanggal pencatatan sumber sudah tersedia',tab:'nego',f:null,ok:a.offers.length>0&&a.offers.every(o=>o.detail.length>0&&o.detail.every(d=>d.listedUnit!==null&&d.refPrice!==null&&validDate(d.date)))},
  {id:'technical',label:'Kesetaraan spesifikasi dan keaslian bukti harus diperiksa manual oleh Pejabat Pengadaan',tab:'nego',f:null,ok:false,manual:true}
  ];}
-function showDoc(p){if(!available(p))return false;S.ui.dpid=String(p.id);S.ui.dok='analisa';S.ui.pid=null;S.ui.page='dok';location.hash='#dok';render();return true;}
+function showDoc(p){if(!available(p))return false;return satriaOpenDoc(p.id,'analisa');}
 root.SATRIA_PRICE_ANALYSIS=Object.freeze({page,getAnalysis,analyze,documentHTML,documentDate,docChecks,showDoc});
 // Extend the EXISTING document studio instead of making a second print engine.
 if(typeof DOCS!=='undefined')DOCS.analisa=documentHTML;

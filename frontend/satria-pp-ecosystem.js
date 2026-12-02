@@ -84,7 +84,7 @@
     const ep=a.mode==='ep',pl=a.mode==='pl',spse=pl&&p.jalurPengadaan==='SPSE_MONITOR';
     const id=pathId(p);
     const content=a.jkk?`<a href="#jkk/${id}">Buka Kertas Kerja JKK 8 Langkah & dokumennya →</a><a href="#spse/${id}">Monitoring SPSE (catatan resmi manual) →</a>`:
-       ep?`<button type="button" data-pp-go="docs">Buka template & generator HPS</button><a href="#dok">Dokumen Pengadaan →</a>`:
+       ep?`<button type="button" data-pp-go="docs">Buka template & generator HPS</button><a href="#dok/${id}">Dokumen Pengadaan →</a>`:
        spse&&integration.isGoodsPL?.(p)?`<button type="button" data-pp-go="spse-docs">Susun Dokumen Pemilihan SPSE (Barang/Jasa Lainnya)</button><button type="button" data-pp-draft="reviu-dpp">Cetak draf BA Reviu DPP</button><button type="button" data-pp-draft="analisa-pasar">Cetak draf Analisa Pasar</button><a href="#paket/${id}">Isi rincian kebutuhan/HPS →</a><a href="#spse/${id}">Monitoring SPSE →</a>`:
        spse?`<p class="pp-muted">Generator Barang/Jasa Lainnya tidak berlaku untuk jenis paket ini. Gunakan dokumen pemilihan sesuai jenis pekerjaan.</p><a href="#spse/${id}">Monitoring SPSE →</a>`:`<a href="#paket/${id}">Buka paket →</a>`;
     return `<section class="pp-block"><h3>Dokumen berdasarkan metode dan jenis</h3><p>${safe(a.jkk?'Jasa Konsultansi Konstruksi: gunakan sumber kertas kerja JKK, bukan template Barang/Jasa Lainnya.':a.docs?.note||'Metode perlu dipastikan.')}</p><ul class="pp-document-list">${a.jkk?'<li>Dokumen kerja JKK: reviu, evaluasi, survei, HPS dan negosiasi; draf Dokumen Pemilihan khusus JKK hanya bahan pelengkap.</li>':labels||'<li>Belum ada format dokumen.</li>'}</ul><div class="pp-actions">${content}</div><p class="pp-muted">Tidak ada unggah otomatis ke SPSE/INAPROC atau persetujuan berjenjang.</p></section>`;
@@ -155,7 +155,7 @@
       const host=button.closest('[data-pp-panel]');if(!host)return;
       ev.preventDefault();ev.stopImmediatePropagation();
       const p=findCurrent(host);if(!p){root.alert('Paket tidak tersedia dalam hak akses/filter tahun dan OPD aktif.');return;}
-      if(button.hasAttribute('data-pp-go')){if(button.dataset.ppGo==='spse-docs'&&!integration.isGoodsPL?.(p)){root.alert('Generator ini hanya untuk Barang/Jasa Lainnya. Gunakan modul dokumen sesuai jenis pengadaan.');return;}if(typeof S!=='undefined'){S.ui.dpid=p.id;S.ui.dok='dpp';}location.hash='#dok';if(typeof render==='function')render();return;}
+      if(button.hasAttribute('data-pp-go')){if(button.dataset.ppGo==='spse-docs'&&!integration.isGoodsPL?.(p)){root.alert('Generator ini hanya untuk Barang/Jasa Lainnya. Gunakan modul dokumen sesuai jenis pengadaan.');return;}satriaOpenDoc(p.id,'dpp');return;}
       if(button.hasAttribute('data-pp-draft')){
         const kind=button.dataset.ppDraft;
         if(method(p)!=='pl'||p.jalurPengadaan!=='SPSE_MONITOR'||!['pemilihan','reviu-dpp','analisa-pasar'].includes(kind)||!root.SATRIA_PBJ_POLICY?.documentPlan(p).docs.some(d=>d.code===kind&&d.available)){root.alert('Draf hanya untuk Pengadaan Langsung SPSE pada kewenangan yang telah diperiksa.');return;}

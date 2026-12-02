@@ -31,7 +31,7 @@
        const next=typeof satriaHumanStage==='function'?satriaHumanStage(p)?.next:null;
        return {kicker:'WORKSPACE / PAKET AKTIF',title:'Satu paket. Satu alur kerja.',sub:`RUP ${p.rup||'—'} • ${p.nama||'Paket tanpa nama'} • Melanjutkan pekerjaan yang sudah Anda catat.`,
          stats:metric('Pagu paket',Rp(p.pagu),'Anggaran paket')+metric('Total HPS',Rp(H),`${items.length} rincian barang`)+metric('Penawaran',offers.length,'Penyedia yang tercatat')+metric('Penetapan',winner?'Valid':'Belum valid',winner?'Tetap periksa bukti':'Lanjutkan evaluasi',winner?'is-good':'is-warn'),
-         actions:link('Kembali ke daftar','#paket','←')+link('Kalkulator Nego','#kalk','↗')+link('Dokumen Pengadaan','#dok','▤')+link('360° paket','#satria360/'+encodeURIComponent(p.id),'◈'),
+         actions:link('Kembali ke daftar','#paket','←')+link('Kalkulator Nego','#kalk','↗')+link('Dokumen Pengadaan',satriaDocHref(p.id),'▤')+link('360° paket','#satria360/'+encodeURIComponent(p.id),'◈'),
          steps:`<div class="sop-steps" aria-label="Tahapan kerja paket">${step('01 · Data paket','data',S.ui.ptab==='data')}${step('02 · Rincian & HPS','rincian',S.ui.ptab==='rincian')}${step('03 · Penawaran & Nego','nego',S.ui.ptab==='nego')}</div>`,
          note:next?`Berikutnya: ${next.label}. Gunakan tab di atas untuk langsung menuju tahap pekerjaan.`:'Tahapan administratif terisi. Cocokkan kembali dengan dokumen sumber sebelum mencetak.'};
      }
@@ -56,9 +56,9 @@
        note:'Saran kalkulator bukan keputusan penetapan. Hasil negosiasi di atas HPS satuan tetap memerlukan review sesuai bukti.'};
    }
    if(page==='dok'){
-     const p=ep.find(x=>String(x.id)===String(S.ui.dpid))||ep[0], ready=p&&typeof docMiss==='function'&&typeof S?.ui?.dok==='string'?(docMiss(p,S.ui.dok)||[]).length:null;
+     const p=satriaDocPackage(), ready=p&&typeof docMiss==='function'&&typeof S?.ui?.dok==='string'?(docMiss(p,S.ui.dok)||[]).length:null;
      return {kicker:'DOCUMENT STUDIO / SIAP CETAK',title:'Dokumen rapi, kerja sat-set.',sub:'Pilih paket, tentukan jenis dokumen, periksa pratinjau A4, lalu cetak. Data tidak perlu diketik ulang.',
-       stats:metric('Paket tersedia',ep.length,'Dalam filter tahun/OPD')+metric('Paket aktif',p?(p.rup||p.nama||'Terpilih'):'Belum ada','Sumber data dokumen')+metric('Jenis dokumen', '15','Template dokumen pengadaan')+metric('Pemeriksaan isian',ready===null?'—':ready===0?'Terisi':ready+' perlu dicek','Bukan pengesahan dokumen',ready===0?'is-good':ready?'is-warn':''),
+       stats:metric('Paket tersedia',satriaDocPackages().length,'Dalam filter tahun/OPD')+metric('Paket aktif',p?(p.rup||p.nama||'Terpilih'):'Belum ada','Sumber data dokumen')+metric('Jenis dokumen', '15','Template dokumen pengadaan')+metric('Pemeriksaan isian',ready===null?'—':ready===0?'Terisi':ready+' perlu dicek','Bukan pengesahan dokumen',ready===0?'is-good':ready?'is-warn':''),
        actions:jump('Pilih paket','dok-paket','⌕')+jump('Pilih template','dok-template','▤')+jump('Lihat pratinjau','dok-preview','▣')+link('Lengkapi data paket','#paket','↗'),
        note:'Cetak/PDF tetap menggunakan tombol asli SATRIA agar format dan pemeriksaan dokumen tidak berubah.'};
    }

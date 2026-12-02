@@ -138,9 +138,9 @@ function initDokLazyLoad(){
     // Simulate lazy load with rAF for smooth transition
     requestAnimationFrame(()=>{
       setTimeout(()=>{
-        const p = window.S ? (window.S.paket.find(x=>x.id===window.S.ui.dpid) || window.filt()[0]) : null;
+        const p = container.isConnected && S.ui.page==='dok' ? satriaDocPackage() : null;
         if(!p) return;
-        const dokType = window.S ? window.S.ui.dok : 'nodis';
+        const dokType = S.ui.dok;
         const docFn = window.DOCS ? window.DOCS[dokType] : null;
         if(docFn && p){
           const html = docFn(p);
@@ -262,47 +262,23 @@ function optimizeDocTables(docEl){
 // Enhanced vDok with lazy load
 const originalVDok = window.vDok;
 function vDokOptimized(){
-  const L = filt();
-  // The legacy filter intentionally excludes SPSE packages. Document Studio must not
-  // use that filter alone: the PP selection-document builder needs SPSE packages too.
-  const scope=activeCloudScope();
-  const spseL=(S.paket||[]).filter(x=>satriaSpseIs(x)&&
-    (S.ui.plife==='arsip'?!!x.arsip:!x.arsip)&&Number(x.tahun)===Number(S.ui.tahun)&&
-    (S.ui.opd==='all'||String(x.opd)===String(S.ui.opd))&&
-    (!scope||(scope.years.includes(Number(x.tahun))&&scope.opdIds.includes(String(x.opd)))));
-  const allPackages=[...L,...spseL];
-  const p=allPackages.find(x=>x.id===S.ui.dpid)||allPackages[0];
+  const allPackages=satriaDocPackages();
+  const p=satriaDocPackage();
+  if(!p)return `<div class="dok-studio">${satriaDocChoosePanel(allPackages)}</div>`;
   // Jangan tampilkan form Barang/Jasa Lainnya atau template E-P untuk JKK.
   if(p&&window.SATRIA_PL_INTEGRATION?.classification(p,S.rupBank||[])?.jkk){
-    return `<section class="dok-studio dok-jkk-redirect"><div class="card"><h2>Dokumen Pengadaan Langsung Jasa Konsultansi Konstruksi</h2><p>Gunakan Kertas Kerja JKK 8 Langkah untuk administrasi, reviu, evaluasi, survei biaya, HPS/negosiasi dan pratinjau dokumen.</p><a class="btn" href="#jkk/${encodeURIComponent(p.id)}">Buka Kertas Kerja JKK →</a><p class="mut">Template umum Barang/Jasa Lainnya tidak berlaku untuk paket ini. Kerangka Dokumen Pemilihan JKK masih draf kerja, bukan MDP resmi.</p></div></section>`;
+    return `<section class="dok-studio dok-jkk-redirect"><div class="card no-print">${satriaDocSelector(allPackages,p)}</div><div class="card"><h2>Dokumen Pengadaan Langsung Jasa Konsultansi Konstruksi</h2><p>Gunakan Kertas Kerja JKK 8 Langkah untuk administrasi, reviu, evaluasi, survei biaya, HPS/negosiasi dan pratinjau dokumen.</p><a class="btn" href="#jkk/${encodeURIComponent(p.id)}">Buka Kertas Kerja JKK →</a><p class="mut">Template umum Barang/Jasa Lainnya tidak berlaku untuk paket ini. Kerangka Dokumen Pemilihan JKK masih draf kerja, bukan MDP resmi.</p></div></section>`;
   }
   if(p&&satriaSpseIs(p)){
     return `<div class="dok-studio dok-spse-workspace">
       <section class="dok-hero no-print"><div class="dok-hero-copy"><span class="dok-eyebrow"><i></i> SATRIA / SPSE DOCUMENT WORKSPACE</span><h2>Dokumen Pemilihan.<br><em>Disusun dari paket, diperiksa pejabat.</em></h2><p>Pengadaan Langsung: dokumen untuk sistem SPSE resmi. Tanpa mengisi ulang HPS dan identitas RUP.</p></div></section>
       <section class="dok-control-panel no-print"><div class="dok-control-title"><span class="dok-section-kicker">01 / PAKET</span><h3>Pilih paket kerja</h3><p>Metode asli paket tetap dipertahankan.</p></div>
-        <div class="dok-package-control"><label for="selPaket">PAKET / KODE RUP</label><select id="selPaket" class="satria-select">${allPackages.slice().sort((a,b)=>String(a.rup).localeCompare(String(b.rup))).map(x=>`<option value="${esc(x.id)}" ${x.id===p.id?'selected':''}>${esc(x.rup||'RUP BELUM DIISI')} — ${esc(x.nama||'Paket tanpa nama')}</option>`).join('')}</select><div class="dok-package-meta"><span class="dok-meta-tag">${esc(p.rup||'RUP BELUM DIISI')}</span><span>TA ${esc(p.tahun)} · Pengadaan Langsung/SPSE</span></div></div>
+        ${satriaDocSelector(allPackages,p)}
         <a class="g" href="#spse/${encodeURIComponent(p.id)}">Monitoring SPSE →</a></section>
       ${window.SATRIA_PBJ_WORKSPACE?.panel?.(p)||'<section class="card">Modul PBJ 2026 tidak dimuat. Muat ulang aplikasi.</section>'}
       <p class="pbj-note">Berkas diunduh menggunakan dialog cetak browser. Periksa penetapan/tanda tangan dan panduan SPSE sebelum unggah manual. Tidak ada unggah otomatis.</p>
     </div>`;
   }
-  if(!p) return `
-    <div class="dok-studio">
-      <section class="dok-hero no-print">
-        <div class="dok-hero-copy">
-          <span class="dok-eyebrow"><i></i> SATRIA / PROCUREMENT STUDIO</span>
-          <h2>Dokumen rapi.<br><em>Proses lebih sat-set.</em></h2>
-          <p>Area kerja dokumen pengadaan—pilih paket, cek data, lalu cetak.</p>
-        </div>
-        <div class="dok-hero-art" aria-hidden="true"><span class="dok-art-orbit"></span><span class="dok-art-chip">DOCS<br><b>01—15</b></span></div>
-      </section>
-      <section class="dok-empty-state">
-        <div class="dok-empty-icon">＋</div>
-        <h3>Belum ada paket di filter ini</h3>
-        <p>Buat atau impor paket terlebih dahulu melalui menu <b>Paket Pengadaan</b>. Dokumen akan mengambil data dari paket yang tersedia.</p>
-      </section>
-    </div>`;
-
   const T=[
     ['nodis','1 Nota Dinas'],['idkb','2 Identifikasi Kebutuhan Pengadaan'],['rfi','3 Hasil Permintaan Informasi (RFI)'],
     ['bahepe','4 Berita Acara Evaluasi Penyedia'],['metode','5 Formulir Penetapan E-Purchasing'],['sppbj','6 Surat Perintah Pengadaan kepada PP'],
@@ -375,11 +351,7 @@ function vDokOptimized(){
 
       <section class="dok-control-panel no-print">
         <div class="dok-control-title"><span class="dok-section-kicker">01 / WORKSPACE</span><h3>Pilih paket kerja</h3><p>Jenis dokumen akan mengikuti paket aktif yang dipilih.</p></div>
-        <div class="dok-package-control">
-          <label for="selPaket">PAKET PENGADAAN · KODE RUP</label>
-          <select id="selPaket" class="satria-select">${allPackages.slice().sort((a,b)=>String(a.rup).localeCompare(String(b.rup))).map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.rup||'KODE RUP BELUM DIISI')} — ${esc(x.nama)}</option>`).join('')}</select>
-          <div class="dok-package-meta"><span class="dok-meta-tag">${esc(p.rup||'RUP BELUM DIISI')}</span><span>TA ${esc(p.tahun)} · ${esc(O(p.opd).singkat||O(p.opd).nama||'OPD belum diisi')}</span></div>
-        </div>
+        ${satriaDocSelector(allPackages,p)}
         <button type="button" data-act="print" class="dok-print-button"><span class="dok-print-icon">↗</span><span><b>Cetak / Simpan PDF</b><small>A4 • Arial • Seluruh tabel</small></span></button>
       </section>
 
