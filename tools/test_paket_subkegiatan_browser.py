@@ -38,7 +38,10 @@ with sync_playwright() as api:
     cards=page.locator('#paketTableResult .satria-paket-list-item')
     assert cards.count()==24,cards.count()
     assert '28 paket' in page.locator('.satria-result-count').inner_text()
-    assert '9.99.01' in cards.nth(0).inner_text()
+    assert '9.99.01' not in cards.nth(0).inner_text()
+    assert cards.locator('.satria-paket-sub-code').count()==0
+    assert 'Kode referensi:' not in cards.nth(0).inner_text()
+    assert '9.99.01' not in page.locator('#pSubFilter').inner_text()
     assert '1.02.03 — Pengelolaan administrasi kantor' in cards.nth(1).inner_text()
     assert 'Belum diisi' in cards.nth(2).inner_text()
     assert 'KODE-DEMO-001' not in cards.nth(2).inner_text()
@@ -64,6 +67,7 @@ with sync_playwright() as api:
     assert cards.count()==1 and 'Paket uji 2' in cards.first.inner_text()
     select('pSubFilter','all');select('pSubGroup','sub')
     assert page.locator('.satria-paket-sub-group').count()>1
+    assert all('9.99.01' not in title for title in page.locator('.satria-paket-sub-group h3').all_inner_texts())
     assert cards.count()==24
     page.locator('[data-paket-page="2"]').click(force=True)
     assert cards.count()==4,cards.count()
