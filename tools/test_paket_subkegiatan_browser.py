@@ -25,10 +25,14 @@ with sync_playwright() as api:
       const p=JSON.parse(JSON.stringify(SEED.paket[0]));
       const long='Penyediaan layanan administrasi perkantoran dan kegiatan operasional yang memerlukan informasi lengkap '.repeat(7).trim();
       S.users=[{id:'qa',nama:'QA',role:'Admin',aktif:true},{id:'qa-viewer',nama:'QA Viewer',role:'Viewer',aktif:true,opd:[p.opd],years:[p.tahun]}];
-      S.ui.user='qa';S.ui.tahun=p.tahun;S.ui.opd='all';S.ui.plife='all';S.ui.q='';
+      S.ui.user='qa';S.ui.tahun=p.tahun;S.ui.opd='all';S.ui.plife='all';S.ui.paketStageFilter='all';S.ui.q='';
       S.kode=[{kode:'1.02.03',nama:'Pengelolaan administrasi kantor'}];
       const base={...p,arsip:false,sub:'',subKeg:'',subKegKode:'',subKegNama:'',items:[],penawaran:[],pagu:1000000};
       S.paket=Array.from({length:28},(_,i)=>({...base,id:'qa-p-'+i,seq:i+1,rup:String(69000000+i),nama:'Paket uji '+i,...(i===0?{subKeg:long,subKegKode:'9.99.01'}:i===1?{sub:'1.02.03'}:i===2?{sub:'KODE-DEMO-001'}:{subKeg:'Sub Kegiatan bersama'})}));
+      // Draf has no items; Survei has items but no offers; Siap DPP has both.
+      S.paket[3].items=JSON.parse(JSON.stringify(p.items));
+      S.paket[4].items=JSON.parse(JSON.stringify(p.items));
+      S.paket[4].penawaran=[{id:'qa-offer',penyedia:'y1',harga:{i1:100000},nego:{},ongkir:0}];
       S.paket.push({...base,id:'other-year',tahun:Number(p.tahun)+1,nama:'Di luar tahun',subKeg:'Tidak boleh tampil'});
       S.paket.push({...base,id:'other-opd',opd:'other-opd',nama:'Di luar OPD',subKeg:'Rahasia OPD lain'});
       S.ui.opd=p.opd;S.ui.page='paket';S.ui.pid=null;render();
@@ -75,9 +79,28 @@ with sync_playwright() as api:
     select('pSubGroup','none')
     assert cards.count()==24
     assert page.evaluate('JSON.stringify(persistable())===window.qaData && persistRevision===window.qaRevision')
+    # Tahapan filter matches the visible status, not lifecycle (all have an RUP).
+    select('pStageFilter','Draf')
+    assert '26 paket' in page.locator('.satria-result-count').inner_text()
+    assert all(x=='Draf' for x in cards.locator('.satria-mobile-paket-footer .pill').all_inner_texts())
+    select('pStageFilter','Survei')
+    assert cards.count()==1 and 'Paket uji 3' in cards.first.inner_text()
+    assert cards.first.locator('.satria-mobile-paket-footer .pill').inner_text()=='Survei'
+    select('pSubFilter','missing')
+    assert cards.count()==0 and 'Status Survei' in page.locator('#paketTableResult').inner_text()
+    select('pSubFilter','all');search('69000003')
+    assert cards.count()==1
+    search('69000004');assert cards.count()==0
+    search('');select('pSubGroup','sub');assert cards.count()==1
+    select('pLife','berjalan');assert cards.count()==1
+    select('pLife','all');select('pStageFilter','all');select('pSubGroup','none')
+    assert cards.count()==24 and '28 paket' in page.locator('.satria-result-count').inner_text()
+    assert page.evaluate('JSON.stringify(persistable())===window.qaData && persistRevision===window.qaRevision')
     # Read-only users retain access to filtering, not business writes.
     page.evaluate("S.ui.user='qa-viewer';render()")
-    select('pSubFilter','missing');select('pSubGroup','sub')
+    select('pStageFilter','Survei');assert cards.count()==1
+    assert page.evaluate("S.ui.paketStageFilter==='Survei'")
+    select('pStageFilter','Draf');select('pSubFilter','missing');select('pSubGroup','sub')
     assert cards.count()==1
     assert page.evaluate("!canWrite() && S.ui.paketSubFilter==='missing' && S.ui.paketListGroup==='sub'")
     assert not errors,errors
