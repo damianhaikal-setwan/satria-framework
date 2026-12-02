@@ -12,6 +12,7 @@ const context={
  window:{SATRIA_CLOUD_CONFIGURED:true},navigator:{onLine:false},S:state,
  member:{id:'sensitive-user-id',email:'user-secret@example.test'},cloudStateReady:true,
  conflictActive:false,autoSaveInFlight:false,autoRetryTimer:123,lastCloudConfirmedAt:null,
+ refreshBusy:false,recoveryBlocked:false,realtimeHealthy:false,recoveryFailed:false,
  lastCloudErrorAt:'2026-11-06T00:00:00.000Z',Object,Boolean};
 vm.runInNewContext(cloud.slice(start,end),context);
 let health=context.window.SATRIA_SYNC_HEALTH.inspect();

@@ -24,6 +24,8 @@ function environment() {
     member:{id:'account-a',email:'a@example.test',role:'admin',scope:null}, orgId:'org-a',
     version:2,cloudStateReady:true,lastSyncedPayload:payload('base'),conflictActive:false,
     autoSaveInFlight:false,autosyncRequested:false,autoRetryTimer:null,autoRetryAttempt:0,
+    refreshBusy:false,recoveryBlocked:false,trashBusy:false,rawServerPayload:null,remoteNoticePending:false,remoteNoticeVersion:0,firstQueuedAt:0,lastScopeCheck:0,
+    persistPending:()=>Promise.resolve(true),clearRecovery:()=>Promise.resolve(true),
     remoteNoticePending:false,remoteNoticeVersion:0,autoSaveTimer:null,
     ENGINE:'memory',DB:{kv:{delete:async()=>{}}},
     status:(...args)=>log.push(['status',...args]),syncIndicator:(...args)=>log.push(['badge',...args]),

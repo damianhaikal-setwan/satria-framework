@@ -56,7 +56,8 @@ function createEnv(response){
     S:{ui:{tahun:2025,opd:'o2'},dirty:false,users:[],paket:[{id:'preexisting'}],opd:[]},
     member:{id:'account-a',email:'a@example.test',role:'operator',scope:null},orgId:'org-a',
     client:{rpc:async()=>response},version:1,cloudStateReady:true,
-    lastSyncedPayload:null,autoSaveInFlight:false,
+    lastSyncedPayload:null,autoSaveInFlight:false,refreshBusy:false,recoveryBlocked:false,rawServerPayload:null,lastScopeCheck:0,remoteNoticeVersion:0,remoteNoticePending:false,autoRetryTimer:null,
+    cloneJson:x=>JSON.parse(JSON.stringify(x)),
     status:(...values)=>events.push(['status',...values]),syncIndicator:(...values)=>events.push(['indicator',...values]),
     setButtons:()=>{},clearCloudTrash:()=>{},applyUserLock:()=>{},route:()=>{},
     roleName:x=>x,accountName:()=> 'Operator',
@@ -114,6 +115,7 @@ async function checkRealtime(){
   const events=[];
   const env={
     member:{id:'account-a'},orgId:'org-a',version:3,cloudStateReady:true,
+    navigator:{onLine:true},document:{hidden:false},versionCheckPromise:null,lastVersionCheck:0,lastScopeCheck:0,autoRetryTimer:null,
     client:{from:()=>({select:()=>({eq:()=>({maybeSingle:()=>pending})})})},
     handleRealtimeNotice:row=>events.push(row),console,Number,Boolean,Object,Array,Promise,
   };

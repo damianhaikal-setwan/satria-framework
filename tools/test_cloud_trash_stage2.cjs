@@ -22,7 +22,7 @@ assert(cloud.includes('performCloudTrash('));
 assert(cloud.includes("client.rpc(rpc,args)"));
 assert(cloud.includes(".select('id,collection,record_id,record_summary"),"Do not download raw payload for list");
 assert(cloud.includes('S.dirty||'),'Do not lose pending local edits');
-assert(cloud.includes('!payloadEqual(currentPayload(),lastSyncedPayload)'),'Do not race pending delta');
+assert(cloud.includes('makeDelta(lastSyncedPayload,currentPayload()).length'),'Do not race pending delta');
 assert(cloud.includes("member.role==='viewer'"));
 assert(cloud.includes('clearCloudTrash();member=null;'));
 assert(app.includes('api.archive(collection,id)'));

@@ -31,7 +31,8 @@ function environment(base,nested,{nestedFailure=false}={}){
     window:{SATRIA_CLOUD_CONFIGURED:true},
     member:{id:'alice',role:'admin'},orgId:'org-a',client:{from:query},cloudStateReady:true,
     S:{ui:{page:'sampah'},dirty:false},version:5,lastSyncedPayload:{},
-    autoSaveInFlight:false,autoSaveTimer:null,conflictActive:false,
+    autoSaveInFlight:false,autoSaveTimer:null,conflictActive:false,autoRetryTimer:null,refreshBusy:false,recoveryBlocked:false,
+    makeDelta:()=>[],
     currentPayload:()=>({}),payloadEqual:()=>true,route:()=>{renderCount++},
     console,Promise,Object,Array,Set,Number,String,Boolean,Error,Date
   });

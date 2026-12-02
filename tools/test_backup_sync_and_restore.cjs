@@ -77,17 +77,17 @@ assert.deepEqual(failed.S,failed.baseline,'restore invalid tidak boleh mengubah 
 const canceled=importLocal(deepCopy(cleanSnapshot),false);assert.equal(canceled.syncCount,0);
 assert.deepEqual(canceled.S,canceled.baseline,'batal restore tidak boleh mengubah data');
 // Backoff/routing cloud masih dipicu oleh status dirty ketika browser kembali online.
-const onlineCode=cloud.match(/window\.addEventListener\('online',(\(\)=>\{if\(member&&S\.dirty&&!conflictActive\)requestAutosave\('browser-online'\);if\(member\)checkRemoteVersion\(\)\})\);/);
+const onlineCode=cloud.match(/window\.addEventListener\('online',(\(\)=>\{[^\n]+\})\);/);
 assert(onlineCode,'Listener online untuk retry tidak ditemukan');
 for(const [dirty,conflict,shouldRetry] of [[true,false,true],[false,false,false],[true,true,false]]){
  let retries=0,checks=0;
  const listener=vm.runInNewContext(onlineCode[1],{member:{role:'operator'},S:{dirty},conflictActive:conflict,
+   autoRetryAttempt:0,remoteRetryAttempt:0,remoteRetryNotBefore:0,lastVersionCheck:0,autoRetryTimer:null,cloudStateReady:true,
    requestAutosave:()=>{retries++},checkRemoteVersion:()=>{checks++}});
  listener();
  assert.equal(retries,shouldRetry?1:0,'retry online tergantung pending dan konflik');
  assert.equal(checks,1);
 }
-
-assert(cloud.includes('if(!manual&&!conflictActive&&')&&cloud.includes('&&S.dirty)'));
+assert(cloud.includes('isTemporary(e)&&S.dirty&&autoRetryAttempt<6'));
 assert(cloud.includes('window.SATRIA_SYNC_HEALTH=Object.freeze('));
 console.log('PASS P1/P3: backup pending/clean, pemulihan simulasi valid/invalid/batal, retry online dan status sync tetap terjaga');
