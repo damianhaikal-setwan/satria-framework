@@ -155,7 +155,7 @@ kode:[{id:'KODE-DEMO-001',kode:'KODE-DEMO-001',nama:'Kegiatan Simulasi'}],
 paket:[{id:'k1',tahun:2026,opd:'o1',unit:'unit-demo',seq:1,nama:'PAKET DEMO — JANGAN DIGUNAKAN UNTUK TRANSAKSI',rup:'DEMO-RUP-0001',pagu:1000000,sumber:'Dana Simulasi',sub:'KODE-DEMO-001',ppk:'p1',pp:'p2',kabid:'p3',masaHk:7,tglNodis:'',tglDpp:'',tglBahp:'',tglSppbj:'',batas:'',pemenangId:null,lokasiPengiriman:'Lokasi Contoh',jenisPengadaan:'Barang (Simulasi)',metodePemilihan:'Metode Simulasi',tglSurvei:'',tglNego:'',tglPenetapan:'',tglEvaluasi:'',items:[{id:'i1',nama:'Barang Contoh',spesifikasi:'Spesifikasi simulasi',merek:'Contoh',pdn:'Perlu verifikasi',linkProduk:'',vol:1,satuan:'Unit',hs:100000}],penawaran:[]}]
 };
 let S;
-function init(){S=JSON.parse(JSON.stringify(SEED));S.rupBank=[];S.sampah=[];normalizeData();S.ui={page:'dash',tahun:S.tahun[0],opd:'all',pid:null,dpid:'k1',dok:'nodis',ptab:'data',mtab:'ppk'};S.log=[];S.dirty=false;S.chat=[];S.chatCtx=null;S.ui.user=S.users[0].id}
+function init(){S=JSON.parse(JSON.stringify(SEED));S.rupBank=[];S.sampah=[];normalizeData();S.ui={page:'dash',tahun:S.tahun[0],opd:'all',pid:null,dpid:null,dok:'nodis',ptab:'data',mtab:'ppk'};S.log=[];S.dirty=false;S.chat=[];S.chatCtx=null;S.ui.user=S.users[0].id}
 
 /* SATRIA 2026-11-02 — guard identitas resmi: nilai SEED/demo tidak boleh menjadi identitas dokumen.
    Tidak mengubah state, snapshot cloud, atau data historis yang disimpan. */
@@ -1306,7 +1306,7 @@ return `<div class=row style="margin-bottom:10px">${C.map(([t,ok])=>`<span class
     <a href="#spse/${encodeURIComponent(p.id)}">← Kembali ke Monitoring SPSE</a>
     <h2 style="margin:8px 0;color:#fff!important">Rincian Kebutuhan & HPS — Pengadaan Langsung</h2>
     <p class="mut">${esc(p.nama)} · RUP ${esc(p.rup)} · TA ${esc(p.tahun)} · ${esc(O(p.opd).singkat)}</p>
-   </div><div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn g" href="#spse/${encodeURIComponent(p.id)}">Monitoring SPSE</a>${jkk?`<a class="btn" href="#jkk/${encodeURIComponent(p.id)}">Kertas Kerja Konsultansi Konstruksi (8 Langkah) →</a>`:''}</div></div>
+   </div><div class="row" style="flex-wrap:wrap;gap:8px"><a class="btn g" href="#spse/${encodeURIComponent(p.id)}">Monitoring SPSE</a><a class="btn g" href="${satriaDocHref(p.id)}">Dokumen Pengadaan</a>${jkk?`<a class="btn" href="#jkk/${encodeURIComponent(p.id)}">Kertas Kerja Konsultansi Konstruksi (8 Langkah) →</a>`:''}</div></div>
    <div class="card" style="margin-top:14px"><p><b>Rincian ini hanya data pendukung SATRIA.</b> Tidak mengubah data Bank RUP, kontrak, pembayaran, maupun tahap SPSE. Isi nama komponen, volume, satuan, dan harga satuan, kemudian tekan <b>Simpan Semua Rincian</b>.</p>
    ${jkk?'<p class="mut">Untuk rincian biaya personel/nonpersonel, survei harga, HPS dan negosiasi pada Jasa Konsultansi Konstruksi, gunakan langkah 6–7 di modul Kertas Kerja 8 Langkah. Kedua rincian tidak disalin otomatis satu sama lain.</p>':''}
    <div class="row" style="gap:16px;flex-wrap:wrap"><span class="pill">Pagu paket: ${rp(p.pagu)}</span><span class="pill">Total HPS rincian: ${rp(total)}</span>${over?'<span class="pill bad">⚠ HPS melebihi pagu; periksa sebelum menggunakan dokumen</span>':''}</div></div>
@@ -1696,24 +1696,51 @@ function warnDoc(p){
  const all=[...m,...pj];
  return all.length?`<div class="card no-print" style="border-color:#e0a800"><b class=warn>Dokumen belum lengkap</b><p class=mut>Perlu: ${all.join(', ')}. Lengkapi melalui menu Paket Pengadaan atau Data Master.</p></div>`:'';
 }
+// Document navigation: package identity is explicit in the URL, never inferred from the first row.
+function satriaDocAllowed(p){
+ const scope=activeCloudScope();
+ return !!p&&(!scope||(scope.opdIds.includes(String(p.opd))&&scope.years.includes(Number(p.tahun))));
+}
+function satriaDocPackages(){
+ return (S.paket||[]).filter(p=>satriaDocAllowed(p)&&(S.ui.plife==='arsip'?!!p.arsip:!p.arsip)&&Number(p.tahun)===Number(S.ui.tahun)&&(S.ui.opd==='all'||String(p.opd)===String(S.ui.opd)));
+}
+function satriaDocPackage(){
+ const id=S.ui.dpid;
+ return id?satriaDocPackages().find(p=>String(p.id)===String(id))||null:null;
+}
+function satriaDocHref(id){return id?'#dok/'+encodeURIComponent(String(id)):'#dok';}
+function satriaOpenDoc(id,type){
+ const p=satriaDocPackages().find(x=>String(x.id)===String(id));
+ if(!p){toast('Paket tidak tersedia dalam filter atau hak akses saat ini.');return false;}
+ if(type)S.ui.dok=type;
+ const path=satriaDocHref(p.id);
+ if(location.hash!==path)location.hash=path;else route();
+ return true;
+}
+function satriaDocSelector(packages,p){
+ const options=packages.slice().sort((a,b)=>String(a.rup).localeCompare(String(b.rup))||String(a.nama).localeCompare(String(b.nama)));
+ return `<div class="dok-package-control"><label for="selPaket">PAKET PENGADAAN · KODE RUP</label><select id="selPaket" class="satria-select"><option value="" ${p?'':'selected'}>— Pilih paket pengadaan —</option>${options.map(x=>`<option value="${esc(x.id)}" ${p&&String(x.id)===String(p.id)?'selected':''}>${esc(x.rup||'RUP BELUM DIISI')} — ${esc(x.nama||'Paket tanpa nama')} (No. ${esc(x.seq||'—')})</option>`).join('')}</select>${p?`<div class="dok-package-meta"><span class="dok-meta-tag">RUP ${esc(p.rup||'BELUM DIISI')}</span><span>TA ${esc(p.tahun)} · ${esc(O(p.opd).singkat||O(p.opd).nama||'OPD belum diisi')}</span></div><div style="white-space:normal;overflow-wrap:anywhere;margin-top:8px"><b>${esc(p.nama||'Paket tanpa nama')}</b><p class="mut" style="white-space:pre-line;overflow-wrap:anywhere;margin:4px 0">Sub Kegiatan: ${esc(satriaSubKegiatan(p)||'Belum diisi')}</p><a class="g" href="${satriaSpseIs(p)?'#spse/':'#paket/'}${encodeURIComponent(p.id)}">← Kembali ke detail paket</a></div>`:''}</div>`;
+}
+function satriaDocChoosePanel(packages){
+ return `<section class="card no-print" aria-label="Pemilihan paket dokumen"><h3>Pilih paket pengadaan</h3><p>${S.ui.dpid?'Paket yang diminta tidak tersedia dalam filter atau hak akses saat ini. Pilih paket lain secara manual.':packages.length?'Pilih paket untuk membuka dokumen. Tidak ada dokumen yang ditampilkan sebelum paket dipilih.':'Belum ada paket dalam filter tahun dan OPD ini.'}</p>${satriaDocSelector(packages,null)}</section>`;
+}
+function satriaDocResetFilter(){
+ if(S.ui.page!=='dok'||!S.ui.dpid||satriaDocPackage())return;
+ S.ui.dpid=null;
+ try{history.replaceState(null,'',location.pathname+location.search+'#dok')}catch(_){location.hash='#dok'}
+}
 function vDok(){
- const L=filt(),selected=P(S.ui.dpid);
- // JKK memakai generator dokumen sendiri; tidak membuka 15 template E-Purchasing yang berbeda tujuan.
- const docScope=activeCloudScope();
- const selectedAllowed=selected&&!selected.arsip&&Number(selected.tahun)===Number(S.ui.tahun)&&(S.ui.opd==='all'||String(selected.opd)===String(S.ui.opd))&&(!docScope||(docScope.opdIds.includes(String(selected.opd))&&docScope.years.includes(Number(selected.tahun))));
- if(selectedAllowed&&window.SATRIA_PL_INTEGRATION?.classification(selected,S.rupBank||[])?.jkk){
-   return `<section class="card" style="padding:24px"><h2>Dokumen Pengadaan Langsung Jasa Konsultansi Konstruksi</h2><p>Dokumen paket ini disusun melalui Kertas Kerja JKK 8 Langkah. Template pada pusat dokumen umum diperuntukkan untuk jenis pengadaan lain.</p><a class="btn" href="#jkk/${encodeURIComponent(selected.id)}">Buka Kertas Kerja JKK →</a><p class="mut">Tidak ada data RUP, HPS PPK, atau rincian paket lama yang diubah.</p></section>`;
- }
- const p=selected&&!satriaSpseIs(selected)?selected:L[0];
- if(!p)return '<div class=card>Belum ada paket pada tahun ini. Tambahkan paket melalui menu Paket Pengadaan.</div>';
+ const L=satriaDocPackages(),p=satriaDocPackage();
+ if(!p)return satriaDocChoosePanel(L);
+ if(window.SATRIA_PL_INTEGRATION?.classification(p,S.rupBank||[])?.jkk)return `<section class="card no-print">${satriaDocSelector(L,p)}<h2>Dokumen Pengadaan Langsung Jasa Konsultansi Konstruksi</h2><a class="btn" href="#jkk/${encodeURIComponent(p.id)}">Buka Kertas Kerja JKK →</a></section>`;
+ if(satriaSpseIs(p))return `<section class="card no-print">${satriaDocSelector(L,p)}${window.SATRIA_PBJ_WORKSPACE?.panel?.(p)||''}</section>`;
  const T=[['nodis','1 Nota Dinas'],['idkb','2 Identifikasi Kebutuhan Pengadaan'],['rfi','3 Hasil Permintaan Informasi (RFI)'],['bahepe','4 Berita Acara Evaluasi Penyedia'],['metode','5 Formulir Penetapan E-Purchasing'],['sppbj','6 Surat Perintah Pengadaan kepada PP'],['spek','7 Spesifikasi Teknis'],['dpp','8 Dokumen Persiapan Pengadaan (DPP)'],['lamp','9 Lampiran Referensi Harga'],['reviu','10 Berita Acara Reviu DPP'],['bahp','11 Berita Acara Hasil Pemilihan'],['survei','12 Survei Harga'],['hpsnego','13 HPS dan Negosiasi'],['kknego','14 Kertas Kerja Negosiasi'],['analisa','15 Analisis Kewajaran Harga & Bukti']];
  const docContent = DOCS[S.ui.dok] ? satriaSafeDocHtml(DOCS[S.ui.dok](p)) : '<p class=mut>Dokumen tidak tersedia</p>';
  return `
     <div class="card no-print satria-dok-toolbar">
       <div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap">
         <div class="fg" style="min-width:300px;flex:1">
-          <label>Pilih Entitas / Program (Kode RUP)</label>
-          <select id="selPaket" class="satria-select">${L.slice().sort((a,b)=>String(a.rup).localeCompare(String(b.rup))).map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.rup)} — ${esc(x.nama)}</option>`).join('')}</select>
+          ${satriaDocSelector(L,p)}
         </div>
         <button data-act="print" class="satria-btn-primary" style="height:40px;flex-shrink:0">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
@@ -2340,7 +2367,22 @@ function render(){
  if(u.page==='paket'&&u.ptab==='nego'&&u.knFocusWid){const focusWid=String(u.knFocusWid);u.knFocusWid=null;const target=[...document.querySelectorAll('[data-offer-wid]')].find(el=>el.dataset.offerWid===focusWid);if(target){target.classList.add('kn47-highlight');requestAnimationFrame(()=>target.scrollIntoView({behavior:'smooth',block:'start'}))}}
  schedulePersist();
 }
-function route(){const [raw,id]=(location.hash||'#dash').slice(1).split('/');const pg=raw==='settings'?'set':raw;S.ui.page=pg||'dash';S.ui.pid=id||null;render()}
+function route(){
+ const [raw,encodedId]=(location.hash||'#dash').slice(1).split('/');const pg=raw==='settings'?'set':raw;
+ let id=null;try{id=encodedId?decodeURIComponent(encodedId):null}catch(_){}
+ S.ui.page=pg||'dash';S.ui.pid=pg==='dok'?null:id;
+ if(pg==='dok'){
+   S.ui.dpid=id;
+   // Restore the selected package after refresh, but only within the account's allowed scope.
+   const p=id&&(S.paket||[]).find(x=>String(x.id)===id);
+   if(satriaDocAllowed(p)){
+     S.ui.tahun=Number(p.tahun);
+     if(S.ui.opd!=='all'&&String(S.ui.opd)!==String(p.opd))S.ui.opd=String(p.opd);
+     if(!!p.arsip!==(S.ui.plife==='arsip'))S.ui.plife=p.arsip?'arsip':'all';
+   }
+ }
+ render();
+}
 function nextSeq(tahun,opd){return Math.max(0,...S.paket.filter(p=>p.tahun==tahun&&p.opd===opd).map(p=>p.seq))+1}
 const pjId=(opd,peran)=>(S.pejabat.find(x=>x.opd===opd&&x.peran===peran&&x.aktif!==false)||{}).id;
 
@@ -2937,7 +2979,7 @@ document.addEventListener('change',e=>{
  if(t.id==='selTahun'){
    const scope=activeCloudScope(),year=Number(t.value);
    if(scope&&!scope.years.includes(year)){toast('Tahun tidak termasuk assignment akun Anda.');return render()}
-   S.ui.tahun=year;S.ui.rupManualOpd='';S.ui.paketSubFilter='all';S.ui.paketListPage=1;resetDetailIfOutsideFilter();return render();
+   S.ui.tahun=year;S.ui.rupManualOpd='';S.ui.paketSubFilter='all';S.ui.paketListPage=1;resetDetailIfOutsideFilter();satriaDocResetFilter();return render();
  }
  if(t.id==='selOpd'){
    const scope=activeCloudScope(),value=String(t.value||'');
@@ -2945,7 +2987,7 @@ document.addEventListener('change',e=>{
    if(scope&&scope.opdIds.length===1)S.ui.opd=scope.opdIds[0];
    else S.ui.opd=value||'all';
    S.ui.rupManualOpd='';S.ui.paketSubFilter='all';S.ui.paketListPage=1;
-   resetDetailIfOutsideFilter();return render();
+   resetDetailIfOutsideFilter();satriaDocResetFilter();return render();
  }
  if(t.id==='satriaDppSignerSelect'){
    if(!canWrite()){toast('Akun ini hanya dapat melihat dokumen.');return render()}
@@ -2957,7 +2999,7 @@ document.addEventListener('change',e=>{
    sync('paket','PPK penandatangan DPP paket '+(pack.rup||pack.id)+' diperbarui');
    return render();
  }
- if(t.id==='selPaket'){S.ui.dpid=t.value;return render()}
+ if(t.id==='selPaket'){if(!t.value){S.ui.dpid=null;if(location.hash!=='#dok')location.hash='#dok';else render();return;}return satriaOpenDoc(t.value)}
  if(t.id==='selUser'){S.ui.user=t.value;if(!allowed(S.ui.page))S.ui.page='dash';return render()}
  if(!canWrite()&&(d.col||d.up||d.kopup||d.new!==undefined||d.addpw||t.id==='imp'||t.id==='logoFile')){toast('Akun Viewer hanya dapat melihat data');return render()}
  if(window.SATRIA_CLOUD_CONFIGURED&&window.SATRIA_CLOUD_ROLE&&window.SATRIA_CLOUD_ROLE!=='admin'){

@@ -4,9 +4,7 @@
  const title={nodis:'Nota Dinas',idkb:'Identifikasi Kebutuhan',rfi:'RFI',bahepe:'BA Evaluasi Penyedia',metode:'Formulir Penetapan',sppbj:'SPPBJ',spek:'Spesifikasi Teknis',dpp:'Dokumen Persiapan',lamp:'Lampiran Harga',reviu:'BA Reviu DPP',bahp:'BA Hasil Pemilihan',survei:'Survei Harga',hpsnego:'HPS & Negosiasi',kknego:'Kertas Kerja Negosiasi',analisa:'Analisis Kewajaran Harga & Bukti'};
  function current(){
    // Respect the package shown in the document studio. IDs are strings in select elements.
-   const select=document.querySelector('.dok-studio #selPaket');
-   const id=String(select?.value||S.ui.dpid||'');
-   return id?(S.paket||[]).find(x=>String(x.id)===id)||null:null;
+   return satriaDocPackage();
  }
  function review(p,k){
    if(!p)return {error:'Paket dokumen tidak ditemukan. Pilih ulang paket dari daftar.',issues:[{label:'Paket tidak ditemukan'}]};

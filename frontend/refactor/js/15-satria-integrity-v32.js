@@ -46,7 +46,7 @@ function inspect(p){
 }
 function inspectAll(){const problems=[];for(const p of S.paket||[]){const result=inspect(p);for(const x of result.issues)problems.push({paket:p.id,nama:p.nama,...x})}return {packages:(S.paket||[]).length,issues:problems};}
 function openAudit(){
- const p=(typeof filt==='function'?filt():[]).find(x=>x.id===S.ui.dpid)||(typeof filt==='function'?filt():[])[0];
+ const p=satriaDocPackage();
  const r=inspect(p);document.querySelector('#satriaAuditModal')?.remove();
  const modal=document.createElement('div');modal.className='satria-audit-modal';modal.id='satriaAuditModal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Pemeriksaan relasi data');
  const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

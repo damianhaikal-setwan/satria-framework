@@ -48,8 +48,7 @@ document.addEventListener('click',function(e){
  if(!p||satriaSpseIs(p)||(scope&&(!scope.opdIds.includes(String(p.opd))||!scope.years.includes(Number(p.tahun))))){toast('Paket ini tidak tersedia dalam cakupan akun.');return;}
  S.ui.tahun=Number(p.tahun);S.ui.opd=String(p.opd);
  if(el.dataset.humanNav==='dok'){
-   S.ui.dpid=pid;S.ui.dok=el.dataset.doc||'dpp';S.ui.page='dok';
-   if(location.hash!=='#dok')location.hash='#dok';else render();
+   satriaOpenDoc(pid,el.dataset.doc||'dpp');
  }else{
    S.ui.pid=pid;S.ui.ptab=el.dataset.tab||'data';S.ui.page='paket';
    const path='#paket/'+encodeURIComponent(pid);

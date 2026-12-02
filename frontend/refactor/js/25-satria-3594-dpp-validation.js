@@ -37,8 +37,7 @@
  document.addEventListener('click',function(ev){
   const btn=ev.target.closest?.('[data-act="print"]');
   if(!btn||!btn.closest('.dok-studio')||S.ui.dok!=='dpp')return;
-  const pid=document.getElementById('selPaket')?.value||S.ui.pid;
-  const p=(S.paket||[]).find(x=>String(x.id)===String(pid));
+  const p=satriaDocPackage();
   const {blockers,warnings}=checks(p);
   if(!blockers.length&&!warnings.length)return;
   ev.preventDefault();ev.stopImmediatePropagation();
