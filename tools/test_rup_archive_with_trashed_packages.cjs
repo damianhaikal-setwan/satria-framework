@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+require(path.join(root,'frontend/refactor/js/00-core-guards.js'));
+const g=globalThis.SATRIA_CORE_GUARDS;
+const s={rupBank:[{id:'r1',opd:'o1',tahun:2026}],paket:[{id:'p1',opd:'o1',tahun:2026,rupBankId:'r1',rupBankIds:['r1']}],sampah:[],opd:[{id:'o1'}],tahun:[2026]};
+const p=g.archive(s,'paket','p1','test'),r=g.archive(s,'rupBank','r1','test');
+assert.equal(s.rupBank.length,0);assert.equal(s.sampah.length,2);
+assert.throws(()=>g.restore(s,p.id),/Bank RUP/);assert.equal(s.sampah.length,2);
+g.restore(s,r.id);g.restore(s,p.id);assert.equal(s.paket[0].rupBankId,'r1');assert.equal(s.sampah.length,0);
+const app=fs.readFileSync(path.join(root,'frontend/refactor/js/01-app-core.js'),'utf8');
+const handler=app.split("if(a==='rupremove')")[1].split("if(a==='satriaFixDemoSub')")[0];
+assert(handler.includes('(S.paket||[]).some'));assert(!handler.includes('S.sampah'));
+const sql=fs.readFileSync(path.join(root,'supabase/migrations/20261202000100_satria_archive_rup_with_trashed_packages.sql'),'utf8');
+assert(sql.includes("not in (''paket'',''rupBank'')"));assert(sql.includes('Bank RUP masih dipakai paket aktif'));
+console.log('PASS local archive/restore ordering and source contract (not live PostgreSQL)');
