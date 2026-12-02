@@ -54,7 +54,7 @@ with sync_playwright() as w:
          name:`Referensi produk ${n+1} dengan nama yang cukup panjang untuk menguji caption`,
          seller:'PENYEDIA PENGUJIAN',unit:'Buah',link:'https://example.org/produk/'+n,imageUrl:photos[n%2]}]))}];
      p.pemenangId=null;
-     S.ui.dpid=p.id;S.ui.dok='analisa';S.ui.page='dok';S.ui.pid=null;location.hash='#dok';
+     S.ui.dpid=p.id;S.ui.dok='analisa';S.ui.page='dok';S.ui.pid=null;location.hash='#dok/'+encodeURIComponent(S.ui.dpid);
      window.__dataBefore=JSON.stringify(S.paket);
      render();document.querySelectorAll('#satriaCloudModal,.sc-modal-backdrop').forEach(x=>{x.hidden=true;x.style.display='none'});
     }''',{'header':header,'photos':photos})

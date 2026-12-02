@@ -52,7 +52,7 @@ with sync_playwright() as playwright:
  # Long document: virtual display is decorative, original semantic table stays accessible & prints intact.
  page.evaluate('''() => {
   const p=JSON.parse(JSON.stringify(SEED.paket[0]));S.paket=[p];S.ui.plife='all';p.items=Array.from({length:26},(_,i)=>({id:'s4-'+i,nama:'Item uji '+i,vol:1,hs:10000,satuan:'Unit',spesifikasi:'Deskripsi contoh '+i}));
-  S.ui.dpid=p.id;S.ui.dok='spek';S.ui.tahun=p.tahun;S.ui.opd='all';location.hash='#dok';route();
+  S.ui.dpid=p.id;S.ui.dok='spek';S.ui.tahun=p.tahun;S.ui.opd='all';location.hash='#dok/'+encodeURIComponent(S.ui.dpid);route();
  }''')
  page.wait_for_timeout(800)
  before=page.evaluate('''() => {

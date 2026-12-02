@@ -37,7 +37,7 @@ with sync_playwright() as w:
       harga:Object.fromEntries(p.items.map(i=>[i.id,each])),nego:Object.fromEntries(p.items.map(i=>[i.id,each-2000])),catalogRefs:{}});
   p.penawaran=[make('qa-w1','qa-supplier-a',120000),make('qa-w2','qa-supplier-b',125000)];
   S.ui.dpid=p.id;S.ui.dok='nodis';
-  location.hash='#dok';route();
+  location.hash='#dok/'+encodeURIComponent(S.ui.dpid);route();
   window.__beforeQAState=JSON.stringify(S.paket);
   window.__printCalls=0;window.print=()=>{window.__printCalls++};
   document.querySelectorAll('#satriaCloudModal, .sc-modal-backdrop').forEach(e=>{e.hidden=true;e.style.display='none'});

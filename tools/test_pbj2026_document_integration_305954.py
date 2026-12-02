@@ -31,7 +31,7 @@ with sync_playwright() as w:
        const second=JSON.parse(JSON.stringify(first));
        second.id='pbj-qa-b';second.rup='RUP-002';second.nama='Paket Uji B';second.pagu=75000000;
        S.paket=[first,second];S.ui.tahun=2026;S.ui.opd='all';S.ui.dpid=first.id;S.ui.dok='nodis';S.ui.plife='all';
-       location.hash='#dok';route();
+       location.hash='#dok/'+encodeURIComponent(S.ui.dpid);route();
      }''')
     page.wait_for_timeout(250)
     assert page.locator('.dok-studio').count()==1, 'Active document studio missing'

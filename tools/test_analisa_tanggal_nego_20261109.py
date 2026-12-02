@@ -35,7 +35,7 @@ with sync_playwright() as pw:
       p.penawaran=[];p.pemenangId=null;
       S.ui.dpid=p.id;S.ui.dok='analisa';S.ui.page='dok';S.ui.pid=null;
       window.__snapshot=JSON.stringify(S.paket);
-      location.hash='#dok';render();
+      location.hash='#dok/'+encodeURIComponent(S.ui.dpid);render();
     }''')
     date=page.locator('.spha-sign p').first.text_content()
     info=page.locator('[data-satria-analisa-date-help]').inner_text()

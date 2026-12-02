@@ -93,7 +93,7 @@ with sync_playwright() as w:
  assert 'Penyusun Uji' in report and 'Penetap Uji' in report
  pdf_preview=browser.new_page();pdf_preview.set_content(report,wait_until='load');pdf_preview.pdf(path='/mnt/data/SATRIA_HPS_SIMULASI_3.0.59.55.pdf',format='A4',landscape=True,print_background=True,prefer_css_page_size=True);pdf_preview.close()
  # E-purchasing does not ask for the unrelated Perlem 3/2026 transitional regime.
- page.evaluate("S.ui.dpid='hps-sim-b';location.hash='#dok';route()")
+ page.evaluate("S.ui.dpid='hps-sim-b';location.hash='#dok/'+encodeURIComponent(S.ui.dpid);route()")
  assert page.locator('[data-pbj-basis]').count()==0, 'E-Purchasing should not present Perlem 3 transition selector'
  assert page.locator('[data-hps-doc-panel]').get_attribute('data-hps-doc-panel')=='hps-sim-b'
  assert page.locator('[data-pbj-print]').count()==0

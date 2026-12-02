@@ -26,7 +26,7 @@ with sync_playwright() as w:
   a.jenisPengadaan='Barang';a.tglMulaiPemilihan='2026-11-01';a.dasarRegulasi='perlem-3-2026';
   a.items=[{id:'spse-item',nama:'Meja SIMULASI',spesifikasi:'Bahan solid untuk SIMULASI',vol:2,hs:32000000,satuan:'unit'}];
   S.paket=[a];S.users=[{id:'sim-admin',nama:'Admin Simulasi',role:'Admin',aktif:true}];S.ui.user='sim-admin';S.ui.tahun=2026;S.ui.opd='all';S.ui.dpid=a.id;S.ui.dok='nodis';S.ui.plife='all';
-  location.hash='#dok';route();
+  location.hash='#dok/'+encodeURIComponent(S.ui.dpid);route();
  }''')
  page.wait_for_timeout(350)
  assert page.locator('.dok-studio').count()==1,'optimized doc studio missing'
@@ -44,7 +44,7 @@ with sync_playwright() as w:
  page.evaluate("""() => {
    const ep=JSON.parse(JSON.stringify(S.paket[0]));ep.id='e-p-sim-57';ep.rup='RUP-EP-SIM';ep.nama='Paket Katalog Simulasi';ep.jalurPengadaan='E_PURCHASING';delete ep.spseMonitoring;ep.metodePemilihan='E-Purchasing dengan Negosiasi Harga';S.paket.push(ep);render();
  }""")
- assert page.locator('#selPaket option').count()==2
+ assert page.locator('#selPaket option[value]:not([value=""])').count()==2
  page.locator('#selPaket').select_option('e-p-sim-57')
  assert page.locator('.dok-preview-section').count()==1 and page.locator('.sd-editor').count()==0
  page.locator('#selPaket').select_option('spse-sim-57')

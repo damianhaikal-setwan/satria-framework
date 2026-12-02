@@ -36,7 +36,7 @@ with sync_playwright() as w:
    nego:Object.fromEntries(p.items.map((it,i)=>[it.id,nego[idx][i]])),
    catalogRefs:Object.fromEntries(p.items.map((it,i)=>[it.id,{date:'2026-06-02',name:idx?rianName[i]:it.nama,seller:idx?'RIAN ALBHENI':'FOTO COPY PRIMA',unit:unit[i],displayPrice:tayang[idx][i],link:'https://example.org/sample/'+i}]))});
  p.penawaran=[make('qa-w1','qa-a',0),make('qa-w2','qa-b',1)];p.pemenangId=null; // intentionally not certified
- S.ui.dpid=p.id;S.ui.dok='analisa';S.ui.page='dok';S.ui.pid=null;location.hash='#dok';
+ S.ui.dpid=p.id;S.ui.dok='analisa';S.ui.page='dok';S.ui.pid=null;location.hash='#dok/'+encodeURIComponent(S.ui.dpid);
  window.__unchanged=JSON.stringify(S.paket);render();
  document.querySelectorAll('#satriaCloudModal,.sc-modal-backdrop').forEach(e=>{e.hidden=true;e.style.display='none'});
  }''')
