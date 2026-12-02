@@ -10,7 +10,14 @@
 })(typeof window!=='undefined'?window:null,function(){
   'use strict';
   function cloneJson(value){return value==null?value:JSON.parse(JSON.stringify(value))}
-  function payloadEqual(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  // JSONB does not preserve object key order. Arrays remain ordered.
+  function payloadEqual(a,b){
+    if(a===b)return true;
+    if(a==null||b==null||typeof a!==typeof b||typeof a!=='object')return false;
+    if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>payloadEqual(x,b[i]));
+    const keys=Object.keys(a), other=Object.keys(b);
+    return keys.length===other.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&payloadEqual(a[k],b[k]));
+  }
   const ARRAY_DELTAS=['rupBank','paket','opd','unit','pejabat','penyedia','akun','kode'];
   const SETTING_DELTAS=['pemda','meta','penomoran','tahun'];
   function rowKey(collection,row){return String(row?.id??row?.kode??'')}
@@ -61,6 +68,48 @@
     }
     return out;
   }
-  return {cloneJson,payloadEqual,rowKey,makeDelta,applyDeltaToPayload,
+  // A record is the conflict unit: related procurement fields and nested arrays are atomic.
+  // Never turn an archive/delete into an automatic resurrection.
+  function recordAt(payload,c){
+    if(c.op==='replace')return payload?.[c.collection];
+    return (payload?.[c.collection]||[]).find(r=>rowKey(c.collection,r)===String(c.id));
+  }
+  function makePending(base,target){
+    return makeDelta(base,target).map(change=>{
+      const before=recordAt(base,change);
+      return {change,beforePresent:before!==undefined,before:cloneJson(before)};
+    });
+  }
+  function rebasePending(remote,pending){
+    const changes=[],conflicts=[];
+    if(!Array.isArray(pending))throw Error('Antrean sinkronisasi tidak valid');
+    for(const p of pending){
+      if(!p||!p.change||typeof p.beforePresent!=='boolean')throw Error('Entri antrean tidak valid');
+      const c=p.change;
+      // Validate collection/operation/identity even if the desired value already exists.
+      if(c.op==='replace'?!SETTING_DELTAS.includes(c.collection):!ARRAY_DELTAS.includes(c.collection)||!['delete','upsert'].includes(c.op)||!c.id)throw Error('Operasi antrean tidak valid');
+      if(c.op==='upsert'&&rowKey(c.collection,c.row)!==String(c.id))throw Error('Identitas antrean tidak valid');
+      const actual=recordAt(remote,c), before=p.beforePresent?p.before:undefined;
+      const desired=c.op==='delete'?undefined:c.op==='replace'?c.value:c.row;
+      if(payloadEqual(actual,desired))continue; // lost acknowledgement / already committed
+      if(!payloadEqual(actual,before)){conflicts.push({collection:c.collection,id:c.id||c.collection});continue;}
+      changes.push(c);
+    }
+    return {conflicts,changes,payload:conflicts.length?null:applyDeltaToPayload(remote,changes)};
+  }
+  function applyRemoteRecords(base,response){
+    if(!response||response.mode!=='records'||!response.inventory||!Array.isArray(response.changes)||!response.settings)throw Error('Respons record cloud tidak valid');
+    const out=applyDeltaToPayload(base,response.changes);
+    for(const c of ARRAY_DELTAS){
+      const ids=response.inventory[c];
+      if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!id))throw Error('Inventaris record cloud tidak valid');
+      const rows=new Map((out[c]||[]).map(r=>[rowKey(c,r),r]));
+      if(ids.some(id=>!rows.has(id)))throw Error('Record cloud belum lengkap; perlu snapshot penuh');
+      out[c]=ids.map(id=>rows.get(id));
+    }
+    for(const c of SETTING_DELTAS){if(!Object.prototype.hasOwnProperty.call(response.settings,c))throw Error('Konfigurasi record cloud belum lengkap');out[c]=cloneJson(response.settings[c]);}
+    return out;
+  }
+  return {cloneJson,payloadEqual,rowKey,makeDelta,applyDeltaToPayload,makePending,rebasePending,applyRemoteRecords,
     ARRAY_DELTAS:Object.freeze(ARRAY_DELTAS.slice()),SETTING_DELTAS:Object.freeze(SETTING_DELTAS.slice())};
 });
