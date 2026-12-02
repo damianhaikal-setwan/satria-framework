@@ -126,8 +126,8 @@
       "sha256": "a97afcc635b2ef663c637179d08ed8df046f5a2e6e7ef003ba4be98e02123110"
     },
     "frontend/refactor/js/01-app-core.js": {
-      "bytes": 331436,
-      "sha256": "cb78bc61cb0450f415c4d6642ad04cd7725812b23b9d6219e2d26d020f28522b"
+      "bytes": 331415,
+      "sha256": "acbcc7478e9e72db3116de8580488d28717f6cb747c5f1d81ba27a142418112f"
     },
     "frontend/refactor/js/02-premium-ui.js": {
       "bytes": 3603,
@@ -138,8 +138,8 @@
       "sha256": "7a24a4b4413dce694c842011022c56484e8deb88be18393d66b2182b3a27276a"
     },
     "frontend/refactor/js/05-cloud-sync.js": {
-      "bytes": 53106,
-      "sha256": "748d6f7d39a598a446285f02096c05783c4bc46b535c30ad4f6a458b57f5da5d"
+      "bytes": 53716,
+      "sha256": "0175bb9b2f2ffbe0c7bf647c7cbbca6d8ce4661045cd78b1149c60c95aa3aa83"
     },
     "frontend/refactor/js/06-pwa-startup.js": {
       "bytes": 2953,
@@ -302,8 +302,8 @@
       "sha256": "93428278cc26eae3086f33f7752ded3369b5039792324caf74faf361d703a45d"
     },
     "frontend/satria-controller-recycle.js": {
-      "bytes": 8330,
-      "sha256": "7384553bc5c344db345ec2c567b6e1d922f82c29a01d65eeb61c0d6ba874a3dd"
+      "bytes": 8326,
+      "sha256": "8763ae5ff30a12891f9f5ee60735a48359fe37059f4168369477a12a9d52ca55"
     },
     "frontend/satria-document-templates.js": {
       "bytes": 80809,
@@ -418,8 +418,8 @@
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7628,
-      "sha256": "e8daf891c192c6f6419e4ef9dd751f3d0482bd1528c2e64a84296333aaf70d26"
+      "bytes": 7643,
+      "sha256": "79f1bc6ae9341e93d4db086d9a1d21f2bf6e70a0c68f70ac11daa79a3688e16c"
     }
   }
 }
