@@ -6,6 +6,14 @@
   let clientConfigUrl='', clientConfigKey='', sessionRestorePromise=null, explicitSignOut=false;
   let lastSyncedPayload=null, autoSaveTimer=null, autoSaveInFlight=false, autosyncRequested=false, realtimeChannel=null, remoteNoticePending=false, remoteNoticeVersion=0, conflictActive=false, realtimeRefreshTimer=null, autoRetryTimer=null, autoRetryAttempt=0;
   let lastCloudConfirmedAt=null, lastCloudErrorAt=null;
+  let rawServerPayload=null,refreshBusy=false,refreshPromise=null,versionCheckPromise=null,lastVersionCheck=0;
+  let realtimeHealthy=false,realtimeClosed=false,realtimePollTimer=null,realtimeGeneration=0,firstQueuedAt=0,rebaseAttempts=0;
+  let remoteRetryAttempt=0,remoteRetryNotBefore=0,lastScopeCheck=0;
+  let incrementalAvailable=true, recoveryWrite=Promise.resolve(), recoveryFailed=false, recoveryBlocked=false;
+  const recoveryStamps=new Map();
+  const DEBOUNCE_MS=1600, MAX_QUEUE_WAIT_MS=5000, MAX_REBASE=4;
+  // Each tab has a separate IndexedDB outbox; only recover after same account, project and scope authenticate.
+  const recoveryTab=(()=>{try{let id=sessionStorage.getItem('satria-sync-tab-v1');if(!id){id=crypto.randomUUID();sessionStorage.setItem('satria-sync-tab-v1',id)}return id}catch(_){return null}})();
   // Every asynchronous response belongs to exactly one authenticated session.
   // A later login, logout, or client replacement invalidates old responses.
   let sessionEpoch=0, pullEpoch=0, pendingScopedSave=null;
@@ -14,6 +22,9 @@
   function invalidateSession(){
     sessionEpoch++;pullEpoch++;
     autoSaveInFlight=false;autosyncRequested=false;trashBusy=false;
+    rawServerPayload=null;refreshBusy=false;refreshPromise=null;versionCheckPromise=null;lastVersionCheck=0;
+    firstQueuedAt=0;rebaseAttempts=0;remoteRetryAttempt=0;remoteRetryNotBefore=0;lastScopeCheck=0;incrementalAvailable=true;recoveryFailed=false;recoveryBlocked=false;
+    if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}autoRetryAttempt=0;
     return sessionEpoch;
   }
   const $id=id=>document.getElementById(id);
@@ -35,9 +46,11 @@
     authenticated:Boolean(member),
     baselineLoaded:Boolean(cloudStateReady),
     online:typeof navigator!=='undefined'?navigator.onLine!==false:null,
-    pending:typeof S!=='undefined'&&Boolean(S?.dirty),
+    pending:typeof S!=='undefined'&&Boolean(S?.dirty||recoveryBlocked),
     conflict:Boolean(conflictActive),
-    inFlight:Boolean(autoSaveInFlight),
+    inFlight:Boolean(autoSaveInFlight||refreshBusy),
+    realtimeConnected:realtimeHealthy,
+    recoveryFailed,
     retryScheduled:Boolean(autoRetryTimer),
     lastConfirmedAt:lastCloudConfirmedAt,
     lastErrorAt:lastCloudErrorAt
@@ -45,15 +58,55 @@
   // Stage 5B: use the pure calculation engine; fail closed if an asset is missing.
   const cloudDelta=window.SATRIA_CLOUD_DELTA;
   if(!cloudDelta)throw new Error('Mesin sinkronisasi SATRIA tidak termuat. Muat ulang seluruh aset versi yang sama.');
-  const {cloneJson,payloadEqual,makeDelta,applyDeltaToPayload}=cloudDelta;
+  const {cloneJson,payloadEqual,makeDelta,applyDeltaToPayload,makePending,rebasePending,applyRemoteRecords}=cloudDelta;
   const cloudScope=window.SATRIA_CLOUD_SCOPE;
   if(!cloudScope)throw new Error('Pengaman cakupan cloud SATRIA belum termuat. Muat ulang seluruh aset versi yang sama.');
   function cancelAutosaveTimer(){if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null}}
+  function recoveryKey(){return member&&orgId&&recoveryTab?'cloud-outbox:'+clientConfigUrl+':'+orgId+':'+member.id+':'+recoveryTab:null}
+  function recoveryScope(){return {role:member?.role,scope:member?.scope||null}}
+  function queueRecoveryWrite(record,key=recoveryKey()){
+    if(!key||typeof DB==='undefined'||!DB?.kv){if(record)recoveryFailed=true;return Promise.resolve(false)}
+    const context=captureSession(),store=DB.kv,db=DB;
+    const work=recoveryWrite.catch(()=>{}).then(async()=>{
+      // Logout cleanup uses the captured key even after invalidation; ordinary writes do not.
+      if(record&&!sameSession(context))return false;
+      // A duplicated tab can inherit sessionStorage. CAS prevents it from erasing
+      // the original tab's pending work even if both tabs share a recovery key.
+      let committedStamp=null;
+      await db.transaction('rw',store,async()=>{
+        const old=await store.get(key),actual=old?.stamp??(old?'legacy:'+old.at:null);
+        const expected=recoveryStamps.get(key)??null;
+        if(actual!==expected)throw Error('SATRIA_OUTBOX_CONFLICT');
+        const stamp=record?crypto.randomUUID():null;
+        if(record)await store.put({k:key,v:record,at:Date.now(),stamp});else await store.delete(key);
+        committedStamp=stamp;
+      });
+      recoveryStamps.set(key,committedStamp);
+      if(sameSession(context))recoveryFailed=false;
+      return true;
+    }).catch(()=>{if(sameSession(context)){recoveryFailed=true;syncIndicator('Antrean lokal gagal disimpan · jangan tutup halaman','error')}return false});
+    recoveryWrite=work;return work;
+  }
+  function persistPending(){
+    if(!member||member.role==='viewer'||!lastSyncedPayload||recoveryBlocked)return Promise.resolve(false);
+    try{
+      const pending=makePending(lastSyncedPayload,currentPayload());
+      return queueRecoveryWrite(pending.length?{format:1,scope:recoveryScope(),version,pending}:null);
+    }catch(e){recoveryFailed=true;syncIndicator('Antrean lokal tidak valid · cadangkan pekerjaan','error');return Promise.resolve(false)}
+  }
+  function clearRecovery(){recoveryBlocked=false;return queueRecoveryWrite(null)}
+  window.SATRIA_SAVE_PENDING_LOCAL=()=>persistPending();
   function requestAutosave(reason=''){
     if(!member||member.role==='viewer'||!client||!cloudStateReady||!lastSyncedPayload)return;
-    if(conflictActive){syncIndicator('Konflik cloud — periksa perubahan','error');return}
+    void persistPending();
+    if(conflictActive||recoveryBlocked){syncIndicator('Konflik pada record · perubahan lokal ditahan','error');return}
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){cancelAutosaveTimer();syncIndicator('Offline · perubahan menunggu koneksi','wait');return}
+    if(autoRetryTimer)return; // respect backoff even when the user continues typing
+    if(autoSaveInFlight||refreshBusy||trashBusy){autosyncRequested=true;return}
+    if(!firstQueuedAt)firstQueuedAt=Date.now();
+    const wait=Math.max(0,Math.min(DEBOUNCE_MS,MAX_QUEUE_WAIT_MS-(Date.now()-firstQueuedAt)));
     cancelAutosaveTimer();syncIndicator('Perubahan lokal · menunggu sinkronisasi','wait');
-    autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveDeltaChanges(false).catch(showError)},850);
+    autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;firstQueuedAt=0;saveDeltaChanges(false).catch(showError)},wait);
   }
   window.SATRIA_AUTO_SYNC_REQUEST=requestAutosave;
 
@@ -76,8 +129,8 @@
   function trashCanMutate(){
     trashAuthorized();
     if(member.role==='viewer')throw Error('Viewer hanya boleh melihat Sampah.');
-    if(trashBusy||autoSaveInFlight||autoSaveTimer||conflictActive||S.dirty||
-       !lastSyncedPayload||!payloadEqual(currentPayload(),lastSyncedPayload))
+    if(trashBusy||autoSaveInFlight||refreshBusy||autoSaveTimer||conflictActive||recoveryBlocked||S.dirty||
+       !lastSyncedPayload||makeDelta(lastSyncedPayload,currentPayload()).length)
       throw Error('Masih ada perubahan lokal, sinkronisasi, atau konflik. Selesaikan sinkronisasi sebelum menggunakan Sampah cloud.');
   }
   function trashPageQuery(table,offset){
@@ -193,7 +246,7 @@
       if(!sameSession(context))return false;
       syncIndicator('Periksa Sampah cloud / sinkronisasi','error');
       throw err;
-    }finally{if(sameSession(context))trashBusy=false}
+    }finally{if(sameSession(context)){trashBusy=false;if(remoteNoticePending)scheduleRemoteRefresh();if(S.dirty)requestAutosave('trash-finished')}}
   }
   // Nested transactions are separate from the older top-level archive RPC.
   // Never mutate local arrays optimistically; refresh only after server commit.
@@ -223,7 +276,7 @@
       toast('Data tersimpan di Sampah cloud dan dapat dipulihkan.');
       return data;
     }catch(err){if(!sameSession(context))return false;syncIndicator('Periksa Sampah / status cloud','error');throw err}
-    finally{if(sameSession(context))trashBusy=false}
+    finally{if(sameSession(context)){trashBusy=false;if(remoteNoticePending)scheduleRemoteRefresh();if(S.dirty)requestAutosave('trash-finished')}}
   }
   window.SATRIA_CLOUD_TRASH=Object.freeze({
     get items(){return trashRows.slice()}, get loaded(){return trashLoaded},
@@ -307,7 +360,9 @@
     }
     if(!membership||!membership.active) throw new Error('Membership tidak aktif. Hubungi admin untuk aktivasi.');
     
-    invalidateSession();
+    if(member&&cloudStateReady&&S.dirty){const saved=await persistPending();if(!saved)throw Error('Perubahan lokal belum tercadangkan. Simpan atau unduh backup sebelum masuk ulang.');}
+    if(!loginIsCurrent())return false;
+    cancelAutosaveTimer();stopRealtime();invalidateSession();
     clearCloudTrash();
     window.dispatchEvent(new Event('satria:cloud-session-reset'));
     member={id:user.id,email:user.email||'Pengguna Supabase',role:membership.role,account_type:membership.role==='operator'&&user.app_metadata?.satria_account_type==='ppkom'?'ppkom':'standard',scope:null};
@@ -316,7 +371,7 @@
     window.SATRIA_CLOUD_MEMBER=member;
     if(!['admin','operator','viewer'].includes(member.role)) throw new Error('Role membership tidak dikenal: '+member.role);
     if(!localUsersBackup) localUsersBackup=JSON.parse(JSON.stringify(S.users||[]));
-    if(member.role!=='admin') resetCloudScopedView();
+    resetCloudScopedView();lastSyncedPayload=null;
     S.users=[{id:'auth-'+member.id,nama:member.account_type==='ppkom'?'PPKom · '+member.email:member.email,username:member.email,role:roleName(member.role),opd:'all',aktif:true}];
     S.ui.user=S.users[0].id;
     version=0;
@@ -324,6 +379,8 @@
     applyUserLock();
     await pull();
     if(cloudStateReady){
+      const context=captureSession();await recoverPending();
+      if(!sameSession(context))return false;
       startRealtime();
       close(); // Login manual atau sesi tersimpan berhasil; jangan minta login ulang.
     }
@@ -336,7 +393,7 @@
       pemda:{nama:'',kota:'',provinsi:'',sumber:''},meta:{},penomoran:{},tahun:[currentYear],
       users:[{id:'cloud-login-required',nama:'Login Supabase diperlukan',username:'',role:'Viewer',opd:'all',aktif:false}],
       akun:[],kode:[],opd:[],unit:[],pejabat:[],penyedia:[],rupBank:[],paket:[],sampah:[],
-      ui,log:[],dirty:false,chat:[],chatCtx:null,persistError:''
+      ui,log:[],events:[],dirty:false,chat:[],chatCtx:null,persistError:''
     });
     S.ui.user=S.users[0].id;
   }
@@ -410,7 +467,10 @@
       if(event==='SIGNED_OUT'&&!explicitSignOut){
         setTimeout(async()=>{
           if(c!==client||!member)return;
+          const clearing=clearRecovery();
           const logoutEpoch=invalidateSession();
+          await clearing;
+          if(logoutEpoch!==sessionEpoch)return;
           cancelAutosaveTimer();stopRealtime();
           clearCloudTrash();member=null;version=0;cloudStateReady=false;lastSyncedPayload=null;conflictActive=false;
           window.dispatchEvent(new Event('satria:cloud-session-reset'));
@@ -488,70 +548,202 @@
     return o;
   }
 
+  function isVersionConflict(e){return e?.code==='40001'||/version conflict|40001|newer data|pull latest/i.test(String(e?.message||e))}
+  function isTemporary(e){return /failed to fetch|network|timeout|temporar|\b(408|429|500|502|503|504)\b|connection/i.test(String(e?.message||e))||[408,429,500,502,503,504].includes(Number(e?.status))}
+  function editingField(){const el=document.activeElement;return Boolean((el&&el.matches?.('input:not([type=button]):not([type=submit]),textarea,select,[contenteditable=true]'))||(typeof satriaHpsDraftPending==='function'&&satriaHpsDraftPending()))}
+  function setConflict(conflicts){
+    conflictActive=true;cancelAutosaveTimer();
+    syncIndicator('Konflik pada record · perubahan lokal ditahan','error');
+    const names=(conflicts||[]).slice(0,5).map(c=>c.collection+' / '+c.id).join(', ');
+    status('Perubahan pada record yang sama tidak ditimpa. '+(names?'Record: '+names+'. ':'')+'Cadangkan isian lokal lalu tarik data terbaru dan terapkan perubahan yang diperlukan.','error');
+  }
+  // Normalize with the same production defaults as an initial pull, without exposing
+  // a partial remote snapshot to UI/event handlers. S is restored synchronously.
+  function normalizeRemote(payload){
+    const old=S;
+    try{S={...cloneJson(payload),ui:old.ui,users:old.users,sampah:[],dirty:false};if(typeof normalizeData==='function')normalizeData();return currentPayload()}
+    finally{S=old}
+  }
+  function installRemote(payload,scope,nextVersion,pending){
+    if((member.role==='admin'&&scope)||(member.role!=='admin'&&scope?.role!==member.role))throw Object.assign(Error('Hak akses berubah. Masuk ulang.'),{code:'42501'});
+    const projected=member.role==='admin'?null:cloudScope.project(payload,scope,member.role);
+    const raw=projected?projected.payload:{...payload,rupBank:payload.rupBank??[]};
+    if(!Array.isArray(raw.paket)||!Array.isArray(raw.opd)||!Array.isArray(raw.rupBank))throw Error('Snapshot cloud tidak valid');
+    const normalized=normalizeRemote(raw), nextScope=projected?.scope||null;
+    const scopeChanged=!payloadEqual(member.scope||null,nextScope);
+    const merged=scopeChanged&&pending.length?{conflicts:[{collection:'scope',id:'berubah'}],payload:null}:rebasePending(normalized,pending);
+    if(merged.conflicts.length&&!scopeChanged){setConflict(merged.conflicts);return false}
+    // A scope change must immediately remove previously authorized records, even when
+    // work is pending. Do not reapply or export the old scope's private queue.
+    if(scopeChanged&&pending.length){recoveryBlocked=true;setConflict(merged.conflicts)}
+    const previousVersion=version;
+    const ui=S.ui;
+    Object.assign(S,merged.payload||normalized,{ui,log:scopeChanged?[]:S.log||[],dirty:!scopeChanged&&merged.changes.length>0});
+    if(scopeChanged){S.events=[];S.sampah=[];S.chat=[];S.chatCtx=null;}
+    member.scope=nextScope;
+    S.users=[{id:'auth-'+member.id,nama:member.account_type==='ppkom'?'PPKom · '+member.email:member.email,username:member.email,role:roleName(member.role),opd:projected?.assignedOpds||'all',years:projected?.assignedYears||null,aktif:true}];
+    S.ui.user=S.users[0].id;
+    if(projected){if(!projected.assignedOpds.includes(String(ui.opd)))ui.opd=projected.assignedOpds.length===1?projected.assignedOpds[0]:'all';if(!S.tahun.includes(Number(ui.tahun)))ui.tahun=S.tahun[0]}
+    if(ui.pid&&!S.paket.some(p=>String(p.id)===String(ui.pid)))ui.pid=null;
+    rawServerPayload=cloneJson(raw);lastSyncedPayload=normalized;version=nextVersion;cloudStateReady=true;
+    window.SATRIA_CLOUD_ADMIN_IMPORT_READY=false;
+    if(previousVersion!==version||scopeChanged)clearCloudTrash();
+    if(typeof route==='function')route();applyUserLock();
+    if(!recoveryBlocked){conflictActive=false;void persistPending();syncIndicator(S.dirty?'Perubahan aman digabung · menunggu simpan':'Tersinkron · versi '+version,S.dirty?'wait':'')}
+    return !recoveryBlocked;
+  }
+  async function getRemote(context){
+    if(rawServerPayload&&incrementalAvailable){
+      const {data,error}=await client.rpc('satria_get_incremental_records',{p_organization_id:orgId,p_since:version,p_scope:member.scope||null});
+      if(!sameSession(context))return null;
+      if(error){
+        if(error.code==='PGRST202'||error.code==='42883'){incrementalAvailable=false;status('Migrasi record belum tersedia · memakai snapshot aman','wait')}
+        else throw error;
+      }else if(data?.mode==='full')return data;
+      else if(data?.mode==='unchanged'){if(!payloadEqual(data.scope||null,member.scope||null)||Number(data.version)!==version)throw Error('Respons versi cloud tidak valid');return {...data,payload:rawServerPayload};}
+      else if(data?.mode==='records'){
+        if(!payloadEqual(data.scope||null,member.scope||null))throw Error('Scope delta cloud tidak cocok');
+        try{return {...data,payload:applyRemoteRecords(rawServerPayload,data)}}catch(_){/* fallback full on incomplete inventory */}
+      }else throw Error('Respons incremental cloud tidak valid');
+    }
+    const response=member.role==='admin'?await client.from('satria_state').select('payload,version,updated_at,updated_by').eq('organization_id',orgId).maybeSingle():await client.rpc('satria_get_scoped_state',{p_organization_id:orgId});
+    if(!sameSession(context))return null;
+    if(response.error)throw response.error;
+    if(!response.data)throw Object.assign(Error('Snapshot tidak tersedia untuk akun ini.'),{code:'42501'});
+    return response.data;
+  }
+  async function recoverPending(){
+    const key=recoveryKey();if(!key||typeof DB==='undefined'||!DB?.kv||member.role==='viewer')return;
+    const context=captureSession();
+    try{
+      await recoveryWrite;const row=await DB.kv.get(key);
+      if(!sameSession(context))return;
+      recoveryStamps.set(key,row?.stamp??(row?'legacy:'+row.at:null));
+      if(!row?.v)return;
+      const record=row.v;
+      if(record.format!==1||!payloadEqual(record.scope,recoveryScope())){recoveryBlocked=true;setConflict([{collection:'scope',id:'antrean lama'}]);return}
+      const merged=rebasePending(lastSyncedPayload,record.pending);
+      if(merged.conflicts.length){recoveryBlocked=true;setConflict(merged.conflicts);status('Antrean offline masih tersimpan. Gunakan Unduh antrean pada panel Cloud sebelum menarik data ulang.','error');return}
+      if(merged.changes.length){Object.assign(S,merged.payload,{users:S.users,dirty:true});if(typeof route==='function')route();requestAutosave('offline-recovery')}
+      else await clearRecovery();
+    }catch(e){if(sameSession(context)){recoveryBlocked=true;recoveryFailed=true;setConflict([]);status('Antrean offline tidak dapat dipulihkan. Jangan hapus data browser.','error')}}
+  }
+  async function downloadRecovery(){
+    const key=recoveryKey(),context=captureSession();
+    if(!key||typeof DB==='undefined'||!DB?.kv)return;
+    await recoveryWrite;const row=await DB.kv.get(key);
+    if(!sameSession(context)||!row?.v||!payloadEqual(row.v.scope,recoveryScope())){status('Tidak ada antrean yang dapat diunduh untuk cakupan akun aktif.','wait');return}
+    // Revalidate authorization before exporting any stored record. The scope must
+    // still be identical; never export a prior user's/OPD's data.
+    const response=await getRemote(context);
+    if(!sameSession(context)||!response||!payloadEqual(response.scope||null,member.scope||null)){status('Cakupan akses berubah; antrean tidak dapat diunduh.','error');return}
+    const url=URL.createObjectURL(new Blob([JSON.stringify(row.v,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='SATRIA-antrean-perubahan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function scheduleRemoteRefresh(delay=450){
+    if(realtimeRefreshTimer||!member||!cloudStateReady||conflictActive||navigator.onLine===false||(document.hidden&&!S.dirty))return;
+    delay=Math.max(delay,remoteRetryNotBefore-Date.now());
+    const context=captureSession();
+    realtimeRefreshTimer=setTimeout(()=>{
+      realtimeRefreshTimer=null;if(!sameSession(context))return;
+      if(autoSaveInFlight||trashBusy||refreshBusy||editingField()){scheduleRemoteRefresh(1000);return}
+      void reconcileRemote();
+    },delay);
+  }
+  async function reconcileRemote(){
+    if(refreshPromise)return refreshPromise;
+    if(!client||!member||!cloudStateReady||autoSaveInFlight||trashBusy||conflictActive||navigator.onLine===false)return false;
+    const context=captureSession();refreshBusy=true;cancelAutosaveTimer();
+    const task=(async()=>{
+      try{
+        const data=await getRemote(context);
+        if(!sameSession(context)||!data)return false;
+        if(!Number.isSafeInteger(Number(data.version))||Number(data.version)<version)throw Error('Versi cloud tidak valid');
+        if(editingField()){scheduleRemoteRefresh(1000);return false}
+        remoteRetryAttempt=0;remoteRetryNotBefore=0;lastScopeCheck=Date.now();
+        if(data.mode==='unchanged'){remoteNoticePending=false;remoteNoticeVersion=0;return true}
+        const pending=makePending(lastSyncedPayload,currentPayload());
+        if(!installRemote(data.payload,data.scope,Number(data.version),pending))return false;
+        remoteNoticePending=remoteNoticeVersion>version;
+        if(!remoteNoticePending)remoteNoticeVersion=0;
+        return true;
+      }catch(e){
+        if(!sameSession(context))return false;
+        if(e?.code==='42501'||e?.status===401||e?.status===403){await clearRecovery();if(!sameSession(context))return false;resetCloudScopedView();cloudStateReady=false;lastSyncedPayload=null;rawServerPayload=null;if(typeof route==='function')route();applyUserLock()}
+        remoteRetryNotBefore=Date.now()+Math.min(60000,2000*(2**Math.min(remoteRetryAttempt++,5)));
+        syncIndicator('Pemuatan cloud belum terkonfirmasi','error');status(friendlyError(e),'error');return false;
+      }finally{
+        if(sameSession(context)){refreshBusy=false;refreshPromise=null;if(!conflictActive&&cloudStateReady){if(remoteNoticePending&&remoteNoticeVersion>version){if(remoteRetryAttempt<6)scheduleRemoteRefresh()}else if(S.dirty)requestAutosave('remote-reconciled');}}
+      }
+    })();refreshPromise=task;return task;
+  }
   function startRealtime(){
     if(!client||!member||!orgId)return;
     stopRealtime();
-    const context=captureSession();
+    const context=captureSession(),generation=realtimeGeneration;
+    const current=()=>sameSession(context)&&generation===realtimeGeneration;
     const channelName='satria-sync-'+orgId;
     realtimeChannel=client.channel(channelName).on('postgres_changes',{
       event:'*',schema:'public',table:'satria_sync_events',filter:'organization_id=eq.'+orgId
-    },payload=>{if(sameSession(context))handleRealtimeNotice(payload?.new||payload?.old||{})}).subscribe(async state=>{
-      if(!sameSession(context))return;
-      if(state==='SUBSCRIBED'){
-        syncIndicator('Cloud terhubung · realtime aktif','');
-        await checkRemoteVersion();
-      }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'||state==='CLOSED'){
-        syncIndicator('Realtime terputus · autosave tetap aktif','wait');
-      }
+    },payload=>{if(current())handleRealtimeNotice(payload?.new||payload?.old||{})}).subscribe(state=>{
+      if(!current())return;
+      realtimeHealthy=state==='SUBSCRIBED';realtimeClosed=state==='CLOSED';
+      if(realtimeHealthy){syncIndicator('Cloud terhubung · realtime aktif','');void checkRemoteVersion()}
+      else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state))syncIndicator('Realtime terputus · sinkron cadangan aktif','wait');
     });
+    // Supabase JS reconnects its own socket. Poll metadata only while visible and online;
+    // a healthy channel needs fewer probes. A closed channel is rebuilt at bounded cadence.
+    realtimePollTimer=setInterval(()=>{
+      if(!current()||document.hidden||navigator.onLine===false)return;
+      if(realtimeClosed){lastVersionCheck=0;startRealtime();return}
+      if(!realtimeHealthy){void checkRemoteVersion();return}
+      if(Date.now()-lastVersionCheck>=180000)void checkRemoteVersion();
+    },45000);
   }
   function stopRealtime(){
+    realtimeGeneration++;realtimeHealthy=false;realtimeClosed=false;
+    if(realtimePollTimer){clearInterval(realtimePollTimer);realtimePollTimer=null}
     if(realtimeRefreshTimer){clearTimeout(realtimeRefreshTimer);realtimeRefreshTimer=null}
     if(realtimeChannel&&client){try{client.removeChannel(realtimeChannel)}catch(_){} }
     realtimeChannel=null;remoteNoticePending=false;remoteNoticeVersion=0;
   }
   async function checkRemoteVersion(){
-    if(!client||!member||!cloudStateReady)return;
-    const context=captureSession();
-    try{
+    if(!client||!member||!cloudStateReady||navigator.onLine===false||document.hidden)return;
+    if(versionCheckPromise)return versionCheckPromise;
+    if(Date.now()-lastVersionCheck<15000)return;
+    const context=captureSession();lastVersionCheck=Date.now();
+    const task=(async()=>{try{
       const {data,error}=await client.from('satria_sync_events').select('version,actor_user_id,updated_at').eq('organization_id',orgId).maybeSingle();
       if(!sameSession(context))return;
       if(error)throw error;
       if(data&&Number(data.version)>version)handleRealtimeNotice(data);
-    }catch(e){if(sameSession(context))console.warn('SATRIA Realtime version check:',e?.message||e)}
+      // A scoped user's assignments may change without a state-version increment.
+      else if((!data||member.role!=='admin'&&Date.now()-lastScopeCheck>=180000)&&!conflictActive)scheduleRemoteRefresh();
+    }catch(e){if(sameSession(context)){if(e?.code==='42501')scheduleRemoteRefresh();else console.warn('SATRIA Realtime version check:',e?.message||e)}}
+    finally{if(sameSession(context))versionCheckPromise=null}})();
+    versionCheckPromise=task;return task;
   }
   function handleRealtimeNotice(eventRow){
     if(!member||!eventRow)return;
     const remoteVersion=Number(eventRow.version)||0;
     if(!remoteVersion||remoteVersion<=version)return;
-    if(autoSaveInFlight){remoteNoticePending=true;remoteNoticeVersion=Math.max(remoteNoticeVersion,remoteVersion);return}
-    if(S.dirty){
-      conflictActive=true;cancelAutosaveTimer();
-      syncIndicator('Versi cloud baru · konflik perlu ditinjau','error');
-      status('Pengguna lain menyimpan versi '+remoteVersion+' saat Anda memiliki perubahan lokal. Sistem tidak menimpa perubahan. Unduh backup lokal bila perlu, lalu tarik versi terbaru dan terapkan kembali perubahan yang diperlukan.','error');
-      toast('Data cloud berubah. Perubahan lokal ditahan untuk mencegah konflik.');
-      return;
-    }
-    if(realtimeRefreshTimer)clearTimeout(realtimeRefreshTimer);
-    realtimeRefreshTimer=setTimeout(async()=>{
-      realtimeRefreshTimer=null;
-      if(!member||S.dirty||autoSaveInFlight)return;
-      try{await pull({source:'realtime',silent:true})}catch(e){showError(e)}
-    },220);
+    remoteNoticePending=true;remoteNoticeVersion=Math.max(remoteNoticeVersion,remoteVersion);
+    if(!autoSaveInFlight&&!trashBusy)scheduleRemoteRefresh();
   }
   async function pull(options={}){
     const opts=(options&&typeof options==='object'&&('source' in options||'silent' in options||'discardConfirmed' in options))?options:{};
-    if(autoSaveInFlight){
+    if(autoSaveInFlight||refreshBusy){
       if(opts.source==='realtime')return false;
       throw new Error('Sinkronisasi kirim masih berlangsung. Selesaikan dahulu sebelum menarik data cloud.');
     }
     const context=captureSession();
     const requestEpoch=++pullEpoch;
     const current=()=>sameSession(context)&&requestEpoch===pullEpoch;
-    if(member&&S.dirty&&!opts.discardConfirmed&&(cloudStateReady||member.role==='admin')){
+    if(member&&(S.dirty||recoveryBlocked)&&!opts.discardConfirmed&&(cloudStateReady||member.role==='admin')){
       if(opts.source==='realtime'){handleRealtimeNotice({version:version+1,updated_by:null});return false}
       if(!confirm('Ada perubahan lokal yang belum tersinkron. Menarik data cloud akan mengganti perubahan lokal ini. Unduh Backup JSON terlebih dahulu jika ingin menyimpannya. Lanjutkan tarik data?'))return false;
     }
+    const discardRecovery=Boolean(member&&(S.dirty||recoveryBlocked)&&!opts.discardConfirmed);
     cloudStateReady=false;setButtons();
     try{
       if(!client||!member)throw new Error('Hubungkan dan masuk terlebih dahulu.');
@@ -584,6 +776,12 @@
       const safePayload=projected?projected.payload:{...data.payload,rupBank:data.payload.rupBank??[]};
       if(!Array.isArray(safePayload.rupBank))throw Error('Respons Bank RUP cloud tidak valid.');
       const ui={...(S.ui||{})};
+      if(opts.source==='trash'&&lastSyncedPayload&&makeDelta(lastSyncedPayload,currentPayload()).length){
+        cloudStateReady=true;
+        if(!installRemote(safePayload,receivedScope,Number(data.version),makePending(lastSyncedPayload,currentPayload())))throw Error('Arsip sudah diproses, tetapi perubahan lokal terkait perlu dicadangkan.');
+        return true;
+      }
+      rawServerPayload=cloneJson(safePayload);
       Object.assign(S,safePayload,{ui,log:[],dirty:false,chat:[],chatCtx:null});
       if(projected)member.scope=projected.scope;
       S.users=[{id:'auth-'+member.id,nama:member.account_type==='ppkom'?'PPKom · '+member.email:member.email,username:member.email,role:roleName(member.role),opd:assignedOpds,years:assignedYears,aktif:true}];S.ui.user=S.users[0].id;
@@ -596,28 +794,24 @@
         if(assignedOpds.length===1)S.ui.opd=assignedOpds[0];
         else if(S.ui.opd!=='all'&&!allowedOpdSet.has(String(S.ui.opd)))S.ui.opd='all';
         if(!S.tahun.includes(Number(S.ui.tahun)))S.ui.tahun=S.tahun[0];
-        // Persist only the scoped projection. In memory mode, remove the old full-snapshot cache instead of leaving it available to a later offline startup.
-        if(ENGINE==='dexie'&&typeof persistNow==='function'){
-          const writing=Promise.resolve().then(()=>persistNow());
-          pendingScopedSave=writing;
-          let persisted;
-          try{persisted=await writing}finally{if(pendingScopedSave===writing)pendingScopedSave=null}
-          if(!current())return false;
-          if(!persisted&&DB&&DB.kv){try{await DB.kv.delete('main')}catch(_) {}}
-        }else if(DB&&DB.kv){try{await DB.kv.delete('main')}catch(_) {}}
-
       }
+      // Cloud changes now use an account/tab outbox, not a shared main snapshot.
+      if(typeof DB!=='undefined'&&DB?.kv){try{await DB.kv.delete('main')}catch(_) {}}
       if(!current())return false;
       if(typeof route==='function')route();applyUserLock();
-      lastSyncedPayload=currentPayload();conflictActive=false;S.dirty=false;
+      lastSyncedPayload=currentPayload();conflictActive=false;S.dirty=false;lastScopeCheck=Date.now();
+      if(remoteNoticeVersion<=version){remoteNoticePending=false;remoteNoticeVersion=0}
+      if(discardRecovery)await clearRecovery();
+      if(!current())return false;
       const scopeText=member.role==='admin'?'seluruh organisasi':`${member.scope.opd_ids.length} OPD · TA ${member.scope.years.join(', ')}`;
       status(accountName()+' · Data cloud dimuat sesuai scope '+scopeText+'. Versi '+version+' · diperbarui '+(data.updated_at||'waktu tidak tersedia')+'.','ok');
       syncIndicator('Tersinkron · versi '+version,'');
     }catch(e){
       if(!current())return false; // Do not clear data belonging to a newer session.
+      if(opts.source==='trash'&&conflictActive){showError(e);return false}
       // Fail closed for every role: a failed cloud pull must never leave seed/stale data pushable.
       resetCloudScopedView();
-      cloudStateReady=false;version=0;lastSyncedPayload=null;conflictActive=false;
+      cloudStateReady=false;version=0;lastSyncedPayload=null;rawServerPayload=null;conflictActive=false;
       syncIndicator('Cloud belum tersinkron','error');
       if(member&&member.role!=='admin'){try{if(DB&&DB.kv)await DB.kv.delete('main')}catch(_){}}
       if(typeof route==='function')route();
@@ -629,15 +823,20 @@
     if(!client||!member)throw new Error('Hubungkan dan masuk terlebih dahulu.');
     if(member.role==='viewer')throw new Error('Viewer hanya dapat membaca data sesuai scope OPD dan tahun.');
     if(!cloudStateReady||!lastSyncedPayload)throw new Error('Baseline cloud belum tersedia. Tarik data Supabase terlebih dahulu.');
-    if(conflictActive)throw new Error('Terdapat konflik versi. Buat backup lokal, tarik versi terbaru, lalu terapkan kembali perubahan yang diperlukan.');
-    if(autoSaveInFlight){autosyncRequested=true;return}
+    if(conflictActive||recoveryBlocked)throw new Error('Terdapat konflik versi. Buat backup lokal, tarik versi terbaru, lalu terapkan kembali perubahan yang diperlukan.');
+    if(autoSaveInFlight||refreshBusy||trashBusy){autosyncRequested=true;return}
+    if(navigator.onLine===false){void persistPending();syncIndicator('Offline · menunggu koneksi','wait');return}
+    if(remoteNoticePending&&remoteNoticeVersion>version){scheduleRemoteRefresh();return}
+    cancelAutosaveTimer();firstQueuedAt=0;
     const context=captureSession();
     autoSaveInFlight=true;autosyncRequested=false;
     try{
+      void persistPending();
       const targetPayload=currentPayload();
       const changes=makeDelta(lastSyncedPayload,targetPayload);
       if(!changes.length){
-        if(payloadEqual(currentPayload(),lastSyncedPayload)){S.dirty=false;syncIndicator('Tersinkron · versi '+version,'');if(manual)status('Tidak ada perubahan yang perlu disinkronkan. Versi '+version+'.','ok')}
+        void clearRecovery();
+        if(!makeDelta(lastSyncedPayload,currentPayload()).length){S.dirty=false;syncIndicator('Tersinkron · versi '+version,'');if(manual)status('Tidak ada perubahan yang perlu disinkronkan. Versi '+version+'.','ok')}
         return;
       }
       syncIndicator('Menyinkronkan '+changes.length+' perubahan…','wait');
@@ -654,10 +853,13 @@
         if(!Number.isFinite(returnedVersion)||returnedVersion<=version)throw new Error('Respons delta sync tidak menyertakan versi baru yang valid. Periksa migrasi 20261028010000_satria_rup_bank_cloud_compat.sql dan migrasi sebelumnya.');
         version=returnedVersion;
         lastSyncedPayload=applyDeltaToPayload(lastSyncedPayload,batch);
+        if(rawServerPayload)rawServerPayload=applyDeltaToPayload(rawServerPayload,batch);
+        void persistPending();
       }
       window.SATRIA_CLOUD_ADMIN_IMPORT_READY=false;autoRetryAttempt=0;if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}
       const latestLocal=currentPayload();
-      const clean=payloadEqual(latestLocal,lastSyncedPayload);
+      const clean=!makeDelta(lastSyncedPayload,latestLocal).length;
+      rebaseAttempts=0;void persistPending();
       S.dirty=!clean;
       if(clean){
         conflictActive=false;
@@ -672,34 +874,28 @@
     }catch(e){
       if(!sameSession(context))return false;
       const msg=String(e?.message||e||'Sinkronisasi gagal.');
-      if(/version conflict|40001|newer data|pull latest/i.test(msg)){
-        conflictActive=true;cancelAutosaveTimer();
-        syncIndicator('Konflik versi · perlu tinjau','error');
-        status('Sinkronisasi dihentikan karena versi cloud berubah. Perubahan lokal tidak ditimpa. Unduh backup bila perlu, lalu tarik versi terbaru dan terapkan kembali perubahan yang diperlukan. Detail: '+msg,'error');
-        toast('Konflik versi terdeteksi; tidak ada overwrite otomatis.');
+      if(isVersionConflict(e)){
+        if(++rebaseAttempts>MAX_REBASE){setConflict([])}
+        else{remoteNoticePending=true;remoteNoticeVersion=Math.max(remoteNoticeVersion,version+1);syncIndicator('Versi berubah · menggabungkan perubahan aman','wait')}
       }else{
         syncIndicator('Gagal sinkron · data lokal tertahan','error');
-        status('Perubahan masih tersimpan lokal tetapi belum terkonfirmasi di cloud. Periksa koneksi/migrasi lalu pilih Sinkronkan perubahan. Detail: '+msg,'error');
-        console.error('SATRIA delta autosync:',e);
-        if(!manual&&!conflictActive&&/(failed to fetch|network|timeout|temporar|\b(429|500|502|503|504)\b|connection)/i.test(msg)&&S.dirty){
+        status('Perubahan belum terkonfirmasi di cloud. Detail: '+msg,'error');
+        // Retry a temporary failure only, with bounded backoff. If a commit reply
+        // was lost, the next version conflict/rebase recognizes the desired record.
+        if(isTemporary(e)&&S.dirty&&autoRetryAttempt<6){
           if(autoRetryTimer)clearTimeout(autoRetryTimer);
-          const delay=Math.min(30000,1000*(2**Math.min(autoRetryAttempt,5)));autoRetryAttempt++;
-          autoRetryTimer=setTimeout(()=>{autoRetryTimer=null;if(member&&!conflictActive&&S.dirty)requestAutosave('network-retry')},delay);
+          const delay=Math.min(60000,2000*(2**autoRetryAttempt++));
+          autoRetryTimer=setTimeout(()=>{autoRetryTimer=null;if(sameSession(context)&&!conflictActive&&S.dirty)requestAutosave('network-retry')},delay);
           syncIndicator('Koneksi bermasalah · coba ulang otomatis','wait');
         }
       }
-      if(manual)throw e;
+      if(manual&&!isVersionConflict(e))throw e;
     }finally{
       if(sameSession(context)){
       autoSaveInFlight=false;
-      if(remoteNoticePending){
-        const pendingVersion=remoteNoticeVersion;remoteNoticePending=false;remoteNoticeVersion=0;
-        if(pendingVersion>version){
-          if(S.dirty){conflictActive=true;syncIndicator('Versi cloud baru · konflik perlu ditinjau','error');status('Versi cloud berubah saat sinkronisasi. Simpan backup lokal, tarik versi terbaru, lalu rekonsiliasi perubahan.','error')}
-          else await pull({source:'realtime',silent:true});
-        }
-      }
-      if(autosyncRequested&&!conflictActive&&S.dirty){autosyncRequested=false;cancelAutosaveTimer();autoSaveTimer=setTimeout(()=>{autoSaveTimer=null;saveDeltaChanges(false).catch(showError)},100)}
+      if(remoteNoticePending&&remoteNoticeVersion>version&&!conflictActive)scheduleRemoteRefresh();
+      else{remoteNoticePending=false;remoteNoticeVersion=0;if(autosyncRequested&&!conflictActive&&S.dirty)requestAutosave('queued')}
+
       }
     }
   }
@@ -716,7 +912,7 @@
         const {data,error}=await client.rpc('satria_save_state',{p_organization_id:orgId,p_expected_version:version,p_payload:payload});
         if(!sameSession(context))return; // Ignore old administrator bootstrap reply.
         if(error)throw error;
-        version=Number(data)||version+1;lastSyncedPayload=cloneJson(payload);S.dirty=false;cloudStateReady=true;conflictActive=false;window.SATRIA_CLOUD_ADMIN_IMPORT_READY=false;
+        version=Number(data)||version+1;rawServerPayload=cloneJson(payload);lastSyncedPayload=cloneJson(payload);S.dirty=false;cloudStateReady=true;conflictActive=false;window.SATRIA_CLOUD_ADMIN_IMPORT_READY=false;
         status('Snapshot pemulihan tersimpan. Versi '+version+'.','ok');syncIndicator('Tersinkron · versi '+version,'');applyUserLock();return;
       }
       await saveDeltaChanges(true);
@@ -724,9 +920,12 @@
   }
   async function signOut(){
     try{
-      if(S.dirty&&!confirm('Ada perubahan lokal yang belum dikirim ke Supabase. Keluar akan mengosongkan cache data aktif pada browser ini. Unduh backup sesuai kewenangan Anda atau simpan perubahan terlebih dahulu. Tetap keluar?'))return;
+      if((S.dirty||recoveryBlocked)&&!confirm('Ada perubahan lokal yang belum dikirim ke Supabase. Keluar akan mengosongkan cache data aktif pada browser ini. Unduh backup sesuai kewenangan Anda atau simpan perubahan terlebih dahulu. Tetap keluar?'))return;
       explicitSignOut=true;
+      const clearing=clearRecovery();
       const logoutEpoch=invalidateSession();
+      await clearing;
+      if(logoutEpoch!==sessionEpoch)return;
       cancelAutosaveTimer();if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}stopRealtime();if(client)await client.auth.signOut();
       if(logoutEpoch!==sessionEpoch)return; // A different login took over during sign-out.
       window.SATRIA_MEDIA?.clear();
@@ -763,11 +962,14 @@
   const openBtn=document.getElementById('satriaCloudOpen')||document.createElement('button');openBtn.type='button';openBtn.className='satria-cloud-btn';openBtn.id='satriaCloudOpen';openBtn.textContent='☁ Supabase';openBtn.title='Konfigurasi autentikasi dan sinkronisasi Supabase';
   const headerRight=document.querySelector('header .header-right');if(headerRight)headerRight.insertBefore(openBtn,headerRight.firstChild);
   openBtn.addEventListener('click',open);syncIndicator('Belum login ke cloud','muted');
-  window.addEventListener('online',()=>{if(member&&S.dirty&&!conflictActive)requestAutosave('browser-online');if(member)checkRemoteVersion()});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member){checkRemoteVersion();if(S.dirty&&!conflictActive)requestAutosave('tab-visible')}});
+  window.addEventListener('online',()=>{if(member){autoRetryAttempt=0;remoteRetryAttempt=0;remoteRetryNotBefore=0;lastVersionCheck=0;if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}if(S.dirty&&!conflictActive)requestAutosave('browser-online');void checkRemoteVersion();if(!cloudStateReady)void pull().then(async()=>{if(cloudStateReady){await recoverPending();startRealtime()}})}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member){void checkRemoteVersion();if(remoteNoticePending)scheduleRemoteRefresh();if(S.dirty&&!conflictActive)requestAutosave('tab-visible')}});
+  window.addEventListener('offline',()=>{if(member&&S.dirty){cancelAutosaveTimer();void persistPending();syncIndicator('Offline · antrean lokal','wait')}});
+  const recoveryButton=document.createElement('button');recoveryButton.type='button';recoveryButton.textContent='Unduh antrean lokal';recoveryButton.title='Cadangkan perubahan offline untuk cakupan akun saat ini';recoveryButton.addEventListener('click',()=>downloadRecovery().catch(showError));
+  $id('scPush')?.parentElement?.appendChild(recoveryButton);
   { const e=$id('scClose'); if(e) e.addEventListener('click',close); }
   if(modal) modal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
-  { const _el=$id('scEmbedConfig'); if(_el) _el.addEventListener('click',downloadConfiguredHtml);$id('scSaveConfig').addEventListener('click',()=>{try{saveConfig();}catch(e){showError(e)}});$id('scConnect').addEventListener('click',connect);$id('scResetPassword').addEventListener('click',requestPasswordReset);$id('scSaveNewPassword').addEventListener('click',saveRecoveredPassword);$id('scCancelRecovery').addEventListener('click',()=>{$id('scRecoveryPanel').hidden=true;$id('scNewPassword').value='';$id('scConfirmNewPassword').value='';});$id('scPull').addEventListener('click',pull);$id('scPush').addEventListener('click',push);$id('scSignOut').addEventListener('click',signOut); }
+  { const _el=$id('scEmbedConfig'); if(_el) _el.addEventListener('click',downloadConfiguredHtml);$id('scSaveConfig').addEventListener('click',()=>{try{saveConfig();}catch(e){showError(e)}});$id('scConnect').addEventListener('click',connect);$id('scResetPassword').addEventListener('click',requestPasswordReset);$id('scSaveNewPassword').addEventListener('click',saveRecoveredPassword);$id('scCancelRecovery').addEventListener('click',()=>{$id('scRecoveryPanel').hidden=true;$id('scNewPassword').value='';$id('scConfirmNewPassword').value='';});$id('scPull').addEventListener('click',async()=>{const hadBaseline=cloudStateReady;try{await pull();if(!hadBaseline&&cloudStateReady){await recoverPending();startRealtime()}}catch(e){showError(e)}});$id('scPush').addEventListener('click',push);$id('scSignOut').addEventListener('click',signOut); }
   const saved=config();
   { const a=$id('scUrl'), b=$id('scKey'), c=$id('scOrg'); if(saved.url && a) a.value=saved.url; if(saved.key && b) b.value=saved.key; if(saved.org && c) c.value=saved.org; }
   if(window.render){const originalRender=window.render;window.render=function(){originalRender();applyUserLock()}}

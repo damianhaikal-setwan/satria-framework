@@ -1405,6 +1405,11 @@ function satriaOfferNegoCells(w,it){
   '<small class="mut">Isi di Kalkulator Nego</small>';
  return `<td class=n><input class=n type=text readonly aria-label="Harga nego sebelum PPN ${esc(it.nama)}" title="Harga nego diisi melalui Kalkulator Nego" value="${d.verified?nf(d.net):''}" placeholder="${d.legacy?'Verifikasi pajak':'Dari kalkulator'}" style="width:100%;text-align:right;font-variant-numeric:tabular-nums;min-width:145px;background:#f6f8ff">${description}</td><td class=n>${d.verified?Number(d.tax).toLocaleString('id-ID',{maximumFractionDigits:2}):'—'}</td><td class=n><strong>${d.gross?Number(d.gross).toLocaleString('id-ID',{maximumFractionDigits:2}):'—'}</strong>${d.legacy?'<small class="mut">Nilai lama: pajak belum terverifikasi</small>':''}</td>`;
 }
+// Ringkasan kandidat memakai pemeriksaan yang sama dengan tombol penetapan.
+function satriaCandidateActions(p,e){
+ const check=satriaOfferGate(p,e);
+ return `<div class="satria-offer-actions">${check.ready?`<button type="button" class="satria50-winner-action" data-act="winner" data-pid="${esc(p.id)}" data-id="${esc(e.w.id)}">✓ Tetapkan pemenang</button>`:`<p class="satria-offer-warning">Belum dapat ditetapkan: ${esc(check.errors.join(' • '))}.</p><button type="button" class="g kn47-open-calc" data-act="openOfferCalc" data-pid="${esc(p.id)}" data-id="${esc(e.w.id)}">↗ Kalkulator Nego</button>`}</div>`;
+}
 function fNego(p){
  const used=p.penawaran.map(w=>w.pen);
  const opts=S.penyedia.filter(y=>!used.includes(y.id)&&y.aktif!==false).map(y=>`<option value="${y.id}">${esc(y.nama)}</option>`).join('');
@@ -1412,9 +1417,10 @@ function fNego(p){
  const numOffers=(p.penawaran||[]).length;
  const negoComplete=evalPw(p).filter(e=>e.negoLengkap).length;
  let s=`<section class="satria342-section-intro satria342-nego-intro" aria-label="Ringkasan survei dan negosiasi"><div class="satria342-intro-text"><span class="satria342-eyebrow">TAHAP 03 / SURVEI & NEGOSIASI</span><h3>Bandingkan dan negosiasikan penawaran</h3><p>Lengkapi harga tayang, hasil negosiasi dan bukti referensi sebelum menetapkan penyedia. Total sementara bukan nilai kontrak final.</p></div><div class="satria342-stat-grid"><div><small>Penyedia</small><strong>${numOffers}</strong></div><div><small>Negosiasi lengkap</small><strong>${negoComplete}/${numOffers}</strong></div><div><small>HPS paket</small><strong>${rp(hps(p))}</strong></div></div></section><div class="row satria342-provider-picker"><div class=fg style="max-width:420px"><label>Tambah penyedia ke survei</label><select data-addpw="${p.id}"><option value="">— pilih penyedia —</option>${opts}</select></div></div><br>`;
+ s+=`<div class="fg" style="max-width:320px;margin:12px 0"><label for="satria-nego-date">Tanggal negosiasi</label><input id="satria-nego-date" type="date" value="${esc(p.tglNego||'')}" data-col="paket" data-id="${esc(p.id)}" data-f="tglNego"><small class="mut">Tanggal yang sama digunakan pada Data Paket dan Kalkulator Nego.</small></div>`;
  s+=`<div class="spha-quick"><div><h3>✦ Smart Analisis Kewajaran Harga</h3><p>Perbandingan otomatis dari ${numOffers} penawaran. Lihat bukti per item, hasil negosiasi, dan cetak laporan pemeriksaan tanpa input ulang.</p></div><button type="button" class="spha-btn" data-spha-action="open" data-pid="${esc(p.id)}">Analisis harga &amp; bukti →</button></div>`;
  if(p.koreksiPenyediaPerluVerifikasi)s+=`<p class=warn><b>⚠ Koreksi identitas penyedia pernah dilakukan.</b> Periksa ulang bukti dan dokumen yang telah terbit (BA Hasil/SPPBJ/surat pesanan). ${p.koreksiPenyediaPerluVerifikasi.ditetapkanUlangPada?'Penetapan sudah dikonfirmasi ulang di SATRIA; ':'Penetapan harus dikonfirmasi ulang; '}koreksi data SATRIA tidak mengubah transaksi resmi. <small>${esc(p.koreksiPenyediaPerluVerifikasi.dari||'')} → ${esc(p.koreksiPenyediaPerluVerifikasi.ke||'')}</small></p>`;
- s+=W?`<p><b>Pemenang ditetapkan:</b> ${esc(PY(W.w.pen).nama)} · nilai kontrak <b>${rp(W.t)}</b> <button class=g data-act="autowin" data-pid="${p.id}">Batalkan penetapan</button></p>`:C?`<p class=warn><b>Kandidat otomatis (belum ditetapkan):</b> ${esc(PY(C.w.pen).nama)} · ${rp(C.negoLengkap?C.t:C.tayang)}. Isi tanggal negosiasi dan harga nego untuk setiap item, lalu tetapkan pemenang.</p>`:'<p class=warn>Belum ada kandidat yang memenuhi kelengkapan dan batas HPS.</p>';if(!W&&p.pemenangId)s+=`<p class=bad>Penetapan sebelumnya tidak lagi valid karena data harga berubah. <button class=g data-act="autowin" data-pid="${p.id}">Batalkan penetapan yang tidak valid</button></p>`;
+ s+=W?`<p><b>Pemenang ditetapkan:</b> ${esc(PY(W.w.pen).nama)} · nilai kontrak <b>${rp(W.t)}</b> <button class=g data-act="autowin" data-pid="${p.id}">Batalkan penetapan</button></p>`:C?`<p class=warn><b>Kandidat otomatis (belum ditetapkan):</b> ${esc(PY(C.w.pen).nama)} · ${rp(C.negoLengkap?C.t:C.tayang)}..</p>${satriaCandidateActions(p,C)}`:'<p class=warn>Belum ada kandidat yang memenuhi kelengkapan dan batas HPS.</p>';if(!W&&p.pemenangId)s+=`<p class=bad>Penetapan sebelumnya tidak lagi valid karena data harga berubah. <button class=g data-act="autowin" data-pid="${p.id}">Batalkan penetapan yang tidak valid</button></p>`;
  s+=evalPw(p).map(({w,t,st,lengkap,negoLengkap,negoCount})=>{const missing=(p.items||[]).filter(i=>!(w.nego&&w.nego[i.id]!=null&&w.nego[i.id]!==''&&Number.isFinite(+w.nego[i.id])&&+w.nego[i.id]>0));const {ready,errors:causes}=satriaOfferGate(p,{w,t,lengkap,negoLengkap,negoCount});
   const above=satriaNegoAboveUnit(p,w),review=w.hpsTotalReview,validReview=satriaNegoReviewValid(p,w),reviewDraft=above.length?satriaHpsReviewFields(p,w):null;
   const otherProviders=(S.penyedia||[]).filter(y=>y.aktif!==false&&String(y.id)!==String(w.pen)&&!(p.penawaran||[]).some(z=>z!==w&&String(z.pen)===String(y.id)));
@@ -2893,6 +2899,8 @@ function normalizeData(){S.sampah=Array.isArray(S.sampah)?S.sampah:[];S.rupBank=
  S.penyedia=(S.penyedia||[]).map(y=>({statusKatalog:'Perlu verifikasi',pdn:'Perlu verifikasi',tipe:'Perlu verifikasi',kbliSesuai:'Perlu verifikasi',daftarHitam:'Perlu verifikasi',...y,aktif:y.aktif!==false}));S.akun=(S.akun||[]).map(x=>({...x,aktif:x.aktif!==false}));S.unit=(S.unit||[]).map(x=>({...x,aktif:x.aktif!==false}));S.pejabat=(S.pejabat||[]).map(x=>({...x,aktif:x.aktif!==false}));S.kode=S.kode||[];S.tahun=[...new Set([...(S.tahun||[]).map(Number),...S.paket.map(p=>+p.tahun).filter(Number.isFinite)])].filter(Number.isInteger).sort((a,b)=>a-b);if(!S.tahun.length)S.tahun=[new Date().getFullYear()];}
 const persistable=()=>{const o={...S};['ui','log','dirty','chat','chatCtx'].forEach(k=>delete o[k]);return o};
 async function persistNowRaw(){
+ // Cloud has a private per-tab outbox; never overwrite the shared local-mode snapshot.
+ if(window.SATRIA_CLOUD_CONFIGURED)return typeof window.SATRIA_SAVE_PENDING_LOCAL==='function'?window.SATRIA_SAVE_PENDING_LOCAL():false;
  if(ENGINE!=='dexie'||!DB||satriaLocalConflict)return false;
  const writingRevision=persistRevision,copy=persistable(),stamp=uid('local');
  try{
@@ -2918,7 +2926,7 @@ async function persistNowRaw(){
   return false;
  }
 }
-function schedulePersist(){if(ENGINE!=='dexie'||!DB||!S?.dirty||persistRevision<=lastPersistedRevision)return;clearTimeout(pTimer);pTimer=setTimeout(()=>{void persistNow()},350)}
+function schedulePersist(){if(window.SATRIA_CLOUD_CONFIGURED)return;if(ENGINE!=='dexie'||!DB||!S?.dirty||persistRevision<=lastPersistedRevision)return;clearTimeout(pTimer);pTimer=setTimeout(()=>{void persistNow()},350)}
 async function loadSaved(){try{const r=await DB.kv.get('main');satriaLocalBaseStamp=r?(r.localStamp||'legacy:'+r.at):null;satriaLocalConflict=false;if(r&&r.v&&r.v.paket&&r.v.opd){const ui=S.ui;Object.assign(S,r.v,{ui,log:[],dirty:false,chat:[],chatCtx:null});normalizeData();if(!S.users.some(u=>u.id===ui.user))ui.user=S.users[0].id;if(!S.tahun.includes(ui.tahun))ui.tahun=S.tahun[0]}}catch(e){console.warn('Gagal memuat dari IndexedDB',e)}}
 function setEngineSelect(){const s=$('#selEngine');s.innerHTML=(DB?'<option value="dexie">IndexedDB (Dexie)</option>':'')+'<option value="memory">Memori sesi</option>';s.value=ENGINE;if(!DB){s.disabled=true;s.title='Dexie.js tidak termuat, memakai memori sesi'}}
 async function boot(){
