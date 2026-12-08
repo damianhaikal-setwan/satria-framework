@@ -1013,12 +1013,13 @@ header button[data-act="export"]{
 #main .satria-paket-toolbar :is(#pListView,#pListSort){flex:1 1 160px;min-width:0;max-width:100%;width:auto;min-height:40px}
 #main .satria-paket-card,#main #paketTableResult{min-width:0;max-width:100%}
 #main .satria-paket-table-scroll{display:block;max-width:100%;min-width:0;overflow:auto;max-height: min(70vh,760px);border:1px solid var(--bd);border-radius:12px;overscroll-behavior-inline:contain;scrollbar-gutter:stable}
-#main .satria-paket-data-table{display:table;width:100%;min-width:860px;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;color:var(--ink)}
+#main .satria-paket-data-table{display:table;width:100%;min-width:1060px;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;color:var(--ink)}
 #main .satria-paket-data-table .paket-col-no{width:5%}
-#main .satria-paket-data-table .paket-col-name{width:24%}
-#main .satria-paket-data-table .paket-col-sub{width:39%}
-#main .satria-paket-data-table .paket-col-money{width:18%}
+#main .satria-paket-data-table .paket-col-name{width:20%}
+#main .satria-paket-data-table .paket-col-sub{width:28%}
+#main .satria-paket-data-table .paket-col-money{width:16%}
 #main .satria-paket-data-table .paket-col-stage{width:14%}
+#main .satria-paket-data-table .paket-col-follow{width:17%}
 #main .satria-paket-data-table :is(th,td){height:auto;max-height:none;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;vertical-align:top;text-align:left;padding:12px 10px;line-height:1.5;font-size:14px;text-overflow:clip;overflow:visible}
 #main .satria-paket-data-table thead th{position:sticky;top:0;z-index:2;background:var(--card-solid);border-bottom:2px solid var(--bd);font-size:12px;color:var(--ink);text-transform:none;letter-spacing:0}
 #main .satria-paket-data-table tbody tr:nth-child(even) td{background:var(--card-2)}
@@ -1036,3 +1037,14 @@ header button[data-act="export"]{
 #main .satria-paket-filter-summary small,#main .satria-paket-filter-summary b{display:block}
 #main .satria-paket-filter-summary b{font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:767px){#main .satria-paket-table-scroll{max-height:65vh}#main .satria-paket-filter-summary{gap:10px 16px}}
+
+/* Status tindak lanjut — terpisah dari tahapan pengadaan. */
+#main .satria-follow-badge{display:inline-block;max-width:100%;padding:5px 10px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere;background:var(--bg-2);color:var(--ink);border:1px solid var(--bd)}
+#main .follow-ppk{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}
+#main .follow-payment{background:#fef3c7;color:#92400e;border-color:#fde68a}
+#main .follow-paid{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+#main .satria-follow-card{display:grid;justify-items:start;gap:4px;margin-top:8px}
+#main .satria-follow-card small{color:var(--mut)}
+#main .satria-follow-panel{margin-top:16px}
+#main .satria-follow-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0;align-items:start}
+#main .satria-follow-fields :is(input,select,textarea){width:100%;min-width:0}
