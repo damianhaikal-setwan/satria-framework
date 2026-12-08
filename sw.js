@@ -1,5 +1,5 @@
 /* SATRIA PWA: network-first, precache all refactored assets for offline use. */
-const CACHE_NAME = 'satria-v3.0.59.63-pbj-2026-20261112-combined-p0p3-opt5-stability6-scope7-trash8-rel9-integrity10-rup-trash-fix2-nego-status1-smart-sync1-paket-sub2-stage-filter1-table-card1-doc-context1';
+const CACHE_NAME = 'satria-v3.0.59.63-pbj-2026-20261112-combined-p0p3-opt5-stability6-scope7-trash8-rel9-integrity10-rup-trash-fix2-nego-status1-smart-sync1-paket-sub2-stage-filter1-table-card1-doc-context1-followup1';
 const APP_ASSETS = [
   "./",
   "./index.html",
