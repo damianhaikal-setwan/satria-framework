@@ -610,12 +610,19 @@ function paketFollowPanel(p){
 }
 // Match the whole-rupiah amount displayed by rp(), without changing contract calculation.
 function paketContractValue(p){return Math.round(Number(kontrak(p))||0);}
+// Accept plain digits and common copied rupiah formats (including decimal cents).
 function paketContractParse(raw){
  const text=String(raw??'').trim();if(!text)return null;
- const amount=text.replace(/^rp\s*/i,'');
- if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,00)?$/.test(amount))return NaN;
- const n=Number(amount.replace(/\./g,'').replace(/,00$/,''));
+ const amount=text.replace(/^rp\.?\s*/i,'').replace(/\s/g,'');
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount))return NaN;
+ const n=Math.round(Number(amount.replace(/\./g,'').replace(',','.')));
  return Number.isSafeInteger(n)?n:NaN;
+}
+// Bare digits also support progressive search, while a formatted amount is exact.
+function paketContractMatches(value,query,amount){
+ if(Number.isFinite(amount)&&value===amount)return true;
+ const digits=query.replace(/^rp\.?\s*/i,'').trim();
+ return /^\d+$/.test(digits)&&digits.length>=3&&String(value).includes(digits);
 }
 function paketContractRange(){
  const min=paketContractParse(S.ui.paketContractMin),max=paketContractParse(S.ui.paketContractMax);
@@ -640,7 +647,7 @@ function paketListForView(){
   const needsValue=range.min!==null||range.max!==null||Number.isFinite(amount);
   const value=needsValue?paketContractValue(p):0;
   if(range.min!==null&&value<range.min||range.max!==null&&value>range.max)return false;
-  return words.every(w=>text.includes(w))||(Number.isFinite(amount)&&value===amount);
+  return (!(/^rp\.?\s*\d/i.test(query)||Number.isFinite(amount)&&/\s/.test(query))&&words.every(w=>text.includes(w)))||paketContractMatches(value,query,amount);
  });
 }
 function paketEmptyState(){
