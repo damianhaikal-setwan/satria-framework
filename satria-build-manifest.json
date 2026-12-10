@@ -126,8 +126,8 @@
       "sha256": "a97afcc635b2ef663c637179d08ed8df046f5a2e6e7ef003ba4be98e02123110"
     },
     "frontend/refactor/js/01-app-core.js": {
-      "bytes": 353297,
-      "sha256": "feb11dd33279d918c3995736fe900eb5e205dd97e23f22cacb4d01ede24c8ab2"
+      "bytes": 353817,
+      "sha256": "592c68c9cb69148c9f0e536488e9387b4ffb62112d5469a9aa68d18fd76c45ee"
     },
     "frontend/refactor/js/02-premium-ui.js": {
       "bytes": 3603,
@@ -419,7 +419,7 @@
     },
     "sw.js": {
       "bytes": 7745,
-      "sha256": "e45f203f396a6e9098e21baf676ad21233dffdfc4377778915a942fba568f41c"
+      "sha256": "8665f8e83c0eaaa3a47f2c26000294053d617209c9523785c01b1a50a27d9865"
     }
   }
 }
