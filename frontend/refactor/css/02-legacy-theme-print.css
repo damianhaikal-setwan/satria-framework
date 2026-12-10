@@ -1048,3 +1048,12 @@ header button[data-act="export"]{
 #main .satria-follow-panel{margin-top:16px}
 #main .satria-follow-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0;align-items:start}
 #main .satria-follow-fields :is(input,select,textarea){width:100%;min-width:0}
+
+/* Paket Pengadaan: rentang kontrak, tanpa perubahan data. */
+#main .satria-paket-contract-range{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:0 0 12px}
+#main .satria-paket-contract-range>div{flex:1 1 180px;min-width:0}
+#main .satria-paket-contract-range label{display:block;font-size:12px;margin-bottom:4px}
+#main .satria-paket-contract-range input{width:100%;min-width:0;box-sizing:border-box}
+#main .satria-paket-contract-range small{flex-basis:100%;color:var(--mut)}
+#main .satria-paket-contract-range small:empty{display:none}
+@media(max-width:767px){#main .satria-paket-contract-range>div{flex-basis:100%}}
