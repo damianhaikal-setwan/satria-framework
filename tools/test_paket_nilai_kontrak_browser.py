@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contract filter regression; stub winner values at calculation boundary, no live cloud."""
+"""Contract filter regression; real winner calculation, no live cloud."""
 from pathlib import Path
 from urllib.parse import urlparse
 import shutil
@@ -39,14 +39,15 @@ with sync_playwright() as api:
       const modal=document.getElementById('satriaCloudModal');if(modal){modal.hidden=true;modal.style.display='none';}
       window.qaData=JSON.stringify(persistable());window.qaRevision=persistRevision;
     }''')
-    page.evaluate("""()=>{pemenang=p=>p.qaContract===undefined?null:{t:p.qaContract};[15000000,85000000,12500000,15000000,7500000].forEach((v,i)=>S.paket[i].qaContract=v);S.paket[0].tindakLanjut={status:'paid'};render();window.qaBefore=JSON.stringify(S.paket);window.qaRev=persistRevision;}""")
+    page.evaluate("""()=>{[15000000,85000000,12500000,15000000,7500000].forEach((v,i)=>{const p=S.paket[i];p.pagu=v+1000000;p.items=[{id:'i',nama:'Barang uji',vol:1,hs:v+1000}];p.penawaran=[{id:'w',harga:{i:v+500},nego:{i:v},ongkir:0,sumberHarga:'https://example.com/store',tanggalHarga:'2026-12-01'}];p.pemenangId='w';p.tglNego='2026-12-02';if(kontrak(p)!==v)throw Error('real contract '+kontrak(p)+' expected '+v);});S.paket[0].tindakLanjut={status:'paid'};render();window.qaBefore=JSON.stringify(S.paket);window.qaRev=persistRevision;}""")
     rows=page.locator('#paketTableResult tbody tr')
     def search(q,n):
         page.locator('#qPaket').fill(q)
         page.wait_for_timeout(180)
         assert rows.count()==n,(q,rows.count())
-    for q in ['15000000','15.000.000','Rp15.000.000','Rp 15.000.000','Rp 15.000.000,00']:
+    for q in ['15000000','15.000.000','Rp15.000.000','Rp 15.000.000','Rp 15.000.000,00','Rp. 15.000.000','15 000 000']:
         search(q,2)
+    search('150000',2)
     assert '30.000.000' in page.locator('.satria-paket-filter-summary').inner_text()
     search('69000001',1)
     search('Paket uji 4',3)
