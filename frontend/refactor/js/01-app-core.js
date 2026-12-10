@@ -541,7 +541,7 @@ const PAKET_LIST_PAGE_SIZE=24;
 const PAKET_VIEW_KEY='satria-paket-list-view-v1';
 const PAKET_VIEW_MEDIA=window.matchMedia?.('(max-width: 767px)')||{matches:false};
 const PAKET_VIEW_OPTIONS=[['auto','Otomatis (sesuai layar)'],['table','Tabel'],['card','Kartu']];
-const PAKET_SORT_OPTIONS=[['seq','Nomor paket'],['name','Nama paket A–Z'],['sub','Sub Kegiatan A–Z'],['pagu-desc','Pagu terbesar'],['pagu-asc','Pagu terkecil'],['stage','Status tahapan A–Z']];
+const PAKET_SORT_OPTIONS=[['seq','Nomor paket'],['name','Nama paket A–Z'],['sub','Sub Kegiatan A–Z'],['pagu-desc','Pagu terbesar'],['pagu-asc','Pagu terkecil'],['kontrak-desc','Nilai kontrak terbesar'],['kontrak-asc','Nilai kontrak terkecil'],['stage','Status tahapan A–Z']];
 let paketViewChoice;
 function paketViewPreference(){
  if(paketViewChoice===undefined){let value='auto';try{value=localStorage.getItem(PAKET_VIEW_KEY)||'auto'}catch(_){}
@@ -558,6 +558,8 @@ function paketCompare(a,b,sort){
   case 'sub':return cmp(paketSubInfo(a).label,paketSubInfo(b).label);
   case 'pagu-desc':return (Number(b.pagu)||0)-(Number(a.pagu)||0);
   case 'pagu-asc':return (Number(a.pagu)||0)-(Number(b.pagu)||0);
+  case 'kontrak-desc':return paketContractValue(b)-paketContractValue(a);
+  case 'kontrak-asc':return paketContractValue(a)-paketContractValue(b);
   case 'stage':return cmp(stt(a),stt(b));
   default:return 0;
  }
@@ -606,16 +608,39 @@ function paketFollowPanel(p){
  const f=paketFollow(p),disabled=paketFollowCanEdit(p)?'':'disabled';
  return `<section class="card satria-follow-panel" data-follow-panel data-pid="${esc(p.id)}"><h3>Status Tindak Lanjut</h3><p class="mut">Catatan operasional, terpisah dari tahapan dokumen dan realisasi keuangan. Status tahapan “Selesai” bukan bukti pembayaran.</p><div>${paketFollowBadge(p)}</div><div class="satria-follow-fields"><div class="fg"><label for="followStatus">Status</label><select id="followStatus" data-follow-field ${disabled}>${paketFollowOptions(f.status)}</select></div><div class="fg"><label for="followDate">Tanggal status (opsional)</label><input id="followDate" data-follow-field type="date" value="${esc(f.tanggal)}" ${disabled}></div><div class="fg"><label for="followNote">Catatan (opsional)</label><textarea id="followNote" data-follow-field rows="2" maxlength="1000" ${disabled}>${esc(f.catatan)}</textarea></div></div><button type="button" data-act="savePaketFollow" ${disabled}>Simpan tindak lanjut</button></section>`;
 }
+// Match the whole-rupiah amount displayed by rp(), without changing contract calculation.
+function paketContractValue(p){return Math.round(Number(kontrak(p))||0);}
+function paketContractParse(raw){
+ const text=String(raw??'').trim();if(!text)return null;
+ const amount=text.replace(/^rp\s*/i,'');
+ if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,00)?$/.test(amount))return NaN;
+ const n=Number(amount.replace(/\./g,'').replace(/,00$/,''));
+ return Number.isSafeInteger(n)?n:NaN;
+}
+function paketContractRange(){
+ const min=paketContractParse(S.ui.paketContractMin),max=paketContractParse(S.ui.paketContractMax);
+ const error=Number.isNaN(min)||Number.isNaN(max)?'Gunakan nominal rupiah yang valid, misalnya 15.000.000.':min!==null&&max!==null&&min>max?'Nilai minimum tidak boleh melebihi maksimum.':'';
+ return {min,max,error};
+}
+function paketContractRangeMarkup(){
+ const {error}=paketContractRange();
+ return `<div class="satria-paket-contract-range"><div><label for="pContractMin">Kontrak minimum (Rp)</label><input id="pContractMin" inputmode="numeric" autocomplete="off" placeholder="Tanpa batas" value="${esc(S.ui.paketContractMin||'')}" aria-describedby="pContractError" aria-controls="paketTableResult"/></div><div><label for="pContractMax">Kontrak maksimum (Rp)</label><input id="pContractMax" inputmode="numeric" autocomplete="off" placeholder="Tanpa batas" value="${esc(S.ui.paketContractMax||'')}" aria-describedby="pContractError" aria-controls="paketTableResult"/></div><button type="button" id="pContractReset">Reset rentang</button><small id="pContractError" role="status">${esc(error)}</small></div>`;
+}
 function paketListForView(){
  const base=paketListBase(),selected=paketSubSelected(base),stage=paketStageSelected();
- const words=String(S.ui.q||'').trim().toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean);
+ const query=String(S.ui.q||'').trim(),amount=paketContractParse(query),range=paketContractRange();
+ const words=query.toLocaleLowerCase('id-ID').split(/\s+/).filter(Boolean);
+ if(range.error)return [];
  return base.filter(p=>{
   const sub=paketSubInfo(p);
   if(selected!=='all'&&sub.key!==selected)return false;
   if(stage!=='all'&&stt(p)!==stage)return false;
   if(paketFollowFilter()!=='all'&&paketFollow(p).status!==paketFollowFilter())return false;
   const text=[p.rup,p.nama,sub.label,sub.extraCode].join(' ').toLocaleLowerCase('id-ID');
-  return words.every(w=>text.includes(w));
+  const needsValue=range.min!==null||range.max!==null||Number.isFinite(amount);
+  const value=needsValue?paketContractValue(p):0;
+  if(range.min!==null&&value<range.min||range.max!==null&&value>range.max)return false;
+  return words.every(w=>text.includes(w))||(Number.isFinite(amount)&&value===amount);
  });
 }
 function paketEmptyState(){
@@ -623,8 +648,8 @@ function paketEmptyState(){
  const opdLabel=S.ui.opd==='all'?'OPD yang ditugaskan':(O(S.ui.opd).singkat||'OPD terpilih');
  const query=String(S.ui.q||'').trim();
  const sub=paketSubOptions(paketListBase()).find(([key])=>key===S.ui.paketSubFilter);
- const stage=paketStageSelected();
- return `<div class="satria-empty-state"><div class="satria-empty-icon">⌕</div><strong>Belum ada paket untuk filter ini</strong><p>Filter aktif: <b>${esc(opdLabel)}</b> · Tahun Anggaran <b>${Number(S.ui.tahun)||'-'}</b>${query?` · Pencarian <b>“${esc(query)}”</b>`:''}${sub?` · Sub Kegiatan <b>${esc(sub[1])}</b>`:''}${stage!=='all'?` · Status <b>${esc(stage)}</b>`:''}${paketFollowFilter()!=='all'?` · Tindak lanjut <b>${esc(paketFollowLabel(paketFollowFilter()))}</b>`:''}.</p><small>${scope?'Data hanya ditampilkan dalam cakupan OPD dan tahun akun Anda. Coba sesuaikan filter status, Sub Kegiatan atau pencarian.':'Coba ubah filter status, Sub Kegiatan, OPD/tahun, atau kosongkan kata pencarian.'}</small></div>`;
+ const stage=paketStageSelected(),range=paketContractRange();
+ return `<div class="satria-empty-state"><div class="satria-empty-icon">⌕</div><strong>Belum ada paket untuk filter ini</strong><p>Filter aktif: <b>${esc(opdLabel)}</b> · Tahun Anggaran <b>${Number(S.ui.tahun)||'-'}</b>${query?` · Pencarian <b>“${esc(query)}”</b>`:''}${sub?` · Sub Kegiatan <b>${esc(sub[1])}</b>`:''}${stage!=='all'?` · Status <b>${esc(stage)}</b>`:''}${paketFollowFilter()!=='all'?` · Tindak lanjut <b>${esc(paketFollowLabel(paketFollowFilter()))}</b>`:''}${range.error?` · ${esc(range.error)}`:range.min!==null||range.max!==null?` · Kontrak ${range.min===null?'tanpa minimum':rp(range.min)} – ${range.max===null?'tanpa maksimum':rp(range.max)}`:''}.</p><small>${scope?'Data hanya ditampilkan dalam cakupan OPD dan tahun akun Anda. Coba sesuaikan filter status, Sub Kegiatan atau pencarian.':'Coba ubah filter status, Sub Kegiatan, OPD/tahun, atau kosongkan kata pencarian.'}</small></div>`;
 }
 function paketListCard(p){
  const sub=paketSubInfo(p),href='#paket/'+encodeURIComponent(String(p.id));
@@ -666,6 +691,7 @@ function paketListMarkup(rows=paketListForView()){
 function paketRefreshList({overview=true}={}){
  const host=document.getElementById('paketTableResult');if(!host)return;
  const rows=paketListForView();host.innerHTML=paketListMarkup(rows);
+ const error=document.getElementById('pContractError');if(error)error.textContent=paketContractRange().error;
  const count=document.querySelector('.satria-result-count');if(count)count.textContent=`${rows.length} paket`;
  const panel=document.getElementById('paketOverview');if(overview&&panel)panel.innerHTML=satriaHumanPaketOverview();
 }
@@ -1300,7 +1326,7 @@ function vInputRup(){
  ${list.length?`<div class="satria-rup-grid">${list.map(r=>{const status=satriaRupStatusAnggaran(r),linked=status.linked,existing=linked[0];const available=status.valid&&status.sisa>0;return `<article class="satria-rup-card"><div><small>RUP ${esc(r.rup)} · TA ${r.tahun} · ${esc(O(r.opd).singkat||O(r.opd).nama)}</small><h3>${esc(r.nama)}</h3><p><b>Pagu RUP ${rp(r.pagu)}</b></p>${satriaRupClassificationPanel(r)}${window.SATRIA_JKK_CORE?.rupEligible?.(r)?`<p style="margin:8px 0"><a href="#jkk" class="g" style="font-size:12px;font-weight:750">Buka modul Kertas Kerja Jasa Konsultansi Konstruksi →</a></p>`:""}<p class="mut" style="margin:3px 0;font-size:12px">Sumber: ${esc(r.asal||'Data lama / backup')}${r.statusVerifikasi?' · '+esc(r.statusVerifikasi):''}</p><div class="satria-rup-budget-status" role="status"><div><b>HPS / cadangan: ${rp(status.allocatedHps)}</b> · Sisa HPS: <b class="${status.sisaHps<0?'bad':'mut'}">${rp(status.sisaHps)}</b></div><div><b>Total penetapan valid: ${rp(status.penetapan)}</b> · <b>Alokasi belum final: ${rp(status.pending)}</b></div><div><b class="${status.sisa<0?'bad':available?'ok':'warn'}">Sisa setelah penetapan: ${rp(status.sisa)}</b></div><small>${linked.length} paket: ${status.otomatis} dihitung otomatis dari rincian, ${status.cadangan-status.linked.filter(satriaSpseIs).length} cadangan sementara, ${status.linked.filter(satriaSpseIs).length} monitoring SPSE${status.tidakTerbagi?', '+status.tidakTerbagi+' konsolidasi tanpa pembagian':''}${status.penetapanBelumTerbagi?', '+status.penetapanBelumTerbagi+' penetapan multi-RUP belum teratribusi':''}.</small>${status.totalPaguPaket>status.batas?'<small class="warn">Pagu paket yang masih tercatat berjumlah '+rp(status.totalPaguPaket)+' (lebih tinggi dari pagu RUP). Periksa dan gunakan tombol Samakan pagu paket dengan rincian sebelum menerbitkan dokumen baru.</small>':''}${status.melebihi?'<small class="bad">Ada paket yang rincian/HPS-nya melebihi pagu paket. Periksa paket terkait.</small>':''}${status.sisa<0?'<small class="bad">Jumlah terpakai melebihi pagu RUP. Periksa rincian dan sumber anggaran.</small>':''}<small class="mut">Nilai penetapan tervalidasi menggantikan HPS untuk paket RUP tunggal, tidak dijumlahkan dua kali. Penetapan konsolidasi multi-RUP belum dialokasikan otomatis. SPSE tetap memakai cadangan alokasi; nilai kontraknya ditampilkan terpisah. Ini bukan realisasi pembayaran; pagu RUP sumber tidak berubah.</small></div>${linked.length?`<div class="satria-rup-linked-list" style="margin-top:10px;border-top:1px solid var(--bd);padding-top:8px"><b style="font-size:12px">Paket yang memakai RUP ini:</b>${linked.map(p=>{const u=satriaRupPenggunaanPaket(p),v=satriaRupBagianPagu(p,r);const multi=satriaRupLinks(p).length>1;return `<div style="padding:7px 0;border-bottom:1px solid var(--bd);font-size:12px"><div><b>${esc(p.nama||p.id)}</b></div><div>Terhitung ${rp(v)} · ${multi?'Pembagian konsolidasi':satriaSpseIs(p)?'Monitoring SPSE (alokasi)':satriaRupPenetapanPaket(p)>0?'Nilai penetapan valid (pengganti HPS)':u.mode==='otomatis'?'Otomatis dari rincian lengkap':u.mode==='cadangan'?'Cadangan sementara (rincian belum lengkap)':'Rincian melebihi pagu paket'} · HPS ${rp(hps(p))} · ${satriaRupPenetapanPaket(p)>0?'Penetapan '+rp(satriaRupPenetapanPaket(p))+' · ':''}Pagu paket tercatat ${rp(p.pagu)}</div><div class="row" style="gap:5px;margin-top:5px"><button type="button" class="g" data-act="rupopen" data-id="${esc(p.id)}" style="height:31px;padding:0 10px">Buka rincian</button>${!multi&&u.mode==='otomatis'&&u.nilai!==Number(p.pagu)?`<button type="button" class="g" data-act="rupalign" data-id="${esc(p.id)}" style="height:31px;padding:0 10px">Samakan pagu paket dengan rincian</button>`:''}</div></div>`}).join('')}</div>`:''}</div><div class="satria-rup-create-budget" style="margin-top:10px"><label style="display:block;font-weight:700;font-size:12px;margin-bottom:4px">Cadangan pagu paket baru (opsional, Rp)</label><input type="number" data-rup-budget-input="${esc(r.id)}" min="1" max="${Math.max(0,status.sisa)}" step="1" inputmode="numeric" placeholder="Kosongkan untuk memakai sisa ${esc(nf(Math.max(0,status.sisa)))}" aria-label="Cadangan pagu paket baru RUP ${esc(r.rup)}" ${available?'':'disabled'} style="width:100%;max-width:370px"><small class="mut" style="display:block;margin-top:5px">Sebelum penetapan valid: rincian HPS lengkap atau cadangan pagu. Sesudah penetapan valid: nilai akhir pemenang menggantikan estimasi paket tunggal. Penetapan multi-RUP tetap memerlukan atribusi per RUP.</small></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:9px"><button type="button" data-act="rupcreate" data-id="${esc(r.id)}" ${available?'':'disabled'}>${existing?'Buat paket lagi':'Buat paket dari RUP'}</button>${existing?`<button type="button" class="g" data-act="rupopen" data-id="${esc(existing.id)}">Buka paket terkait (${linked.length})</button>`:''}<button type="button" class="g" data-act="rupremove" data-id="${esc(r.id)}">Hapus dari bank</button></div>${!available?'<small class="warn">Belum ada sisa RUP. Pastikan semua rincian paket telah lengkap dan sesuai; jangan mengurangi angka yang sudah disahkan tanpa pemeriksaan.</small>':''}</article>`}).join('')}</div>`:`<div class="satria-empty-state"><strong>${imported.length?'Tidak ada RUP yang cocok dengan filter Bank RUP.':'Belum ada RUP tersimpan pada akses akun ini.'}</strong><p>${imported.length?'Pilih Tampilkan semua RUP untuk melihat kembali hasil input manual dan impor JSON.':'Simpan RUP manual atau impor JSON/CSV untuk menambah data Bank RUP.'}</p></div>`}</div>`;
 }
 
-function vPaket(){const base=paketListBase();S.ui.paketSubFilter=paketSubSelected(base);const subOptions=paketSubOptions(base);const demoJumlah=satriaSubDemoJumlah();const demoNotice=demoJumlah?`<div class="card satria-sub-demo-warning" role="alert"><b>Perlu koreksi: ${demoJumlah} referensi subkegiatan berisi kode contoh bawaan SATRIA.</b><p>Kode KODE-DEMO-001 bukan subkegiatan paket nyata. Sumber asli dan isian subkegiatan lain tetap dipertahankan.</p><button type="button" data-act="satriaFixDemoSub">Bersihkan kode contoh pada paket/Bank RUP</button></div>`:'';return `<div class="row satria-page-heading"><div><h2>Paket Pengadaan TA ${S.ui.tahun}</h2><p class="mut">Daftar paket mengikuti filter OPD dan tahun aktif.</p></div><button type="button" data-act="newpaket">+ Pilih RUP dari Bank</button></div>${demoNotice}<div id="paketOverview">${satriaHumanPaketOverview()}</div><div class="card satria-paket-card"><div class="row satria-paket-toolbar"><label for="qPaket">Cari paket</label><input id="qPaket" type="search" autocomplete="off" placeholder="Cari RUP, nama paket, kode atau Sub Kegiatan…" value="${esc(S.ui.q||'')}" aria-controls="paketTableResult"/><select id="pLife" aria-label="Filter kelengkapan data paket" style="max-width:200px">${[["all","Semua kelengkapan"],["draf","Draf · belum ada kode RUP"],["berjalan","Berjalan · data belum lengkap"],["lengkap","Lengkap"],["arsip","Diarsipkan"]].map(([v,l])=>`<option value="${v}" ${(S.ui.plife||"all")===v?"selected":""}>${l}</option>`).join("")}</select><select id="pStageFilter" aria-label="Filter status tahapan paket">${PAKET_STAGE_OPTIONS.map(([v,l])=>`<option value="${esc(v)}" ${paketStageSelected()===v?"selected":""}>${esc(l)}</option>`).join('')}</select><select id="pFollowFilter" aria-label="Filter status tindak lanjut"><option value="all" ${paketFollowFilter()==='all'?'selected':''}>Semua tindak lanjut</option>${paketFollowOptions(paketFollowFilter())}</select><select id="pSubFilter" aria-label="Filter Sub Kegiatan"><option value="all">Semua Sub Kegiatan</option>${subOptions.map(([key,label])=>`<option value="${esc(key)}" ${S.ui.paketSubFilter===key?"selected":""}>${esc(label)}</option>`).join('')}</select><select id="pSubGroup" aria-label="Pengelompokan paket"><option value="none">Urut nomor paket</option><option value="sub" ${S.ui.paketListGroup==='sub'?'selected':''}>Kelompokkan Sub Kegiatan</option></select><select id="pListView" aria-label="Tampilan daftar paket">${PAKET_VIEW_OPTIONS.map(([v,l])=>`<option value="${v}" ${paketViewPreference()===v?'selected':''}>${esc(l)}</option>`).join('')}</select><select id="pListSort" aria-label="Urutkan daftar paket">${PAKET_SORT_OPTIONS.map(([v,l])=>`<option value="${v}" ${paketSortSelected()===v?'selected':''}>${esc(l)}</option>`).join('')}</select><span class="satria-result-count">${paketListForView().length} paket</span></div><div id="paketTableResult" aria-live="polite">${paketListMarkup()}</div></div>`}
+function vPaket(){const base=paketListBase();S.ui.paketSubFilter=paketSubSelected(base);const subOptions=paketSubOptions(base);const demoJumlah=satriaSubDemoJumlah();const demoNotice=demoJumlah?`<div class="card satria-sub-demo-warning" role="alert"><b>Perlu koreksi: ${demoJumlah} referensi subkegiatan berisi kode contoh bawaan SATRIA.</b><p>Kode KODE-DEMO-001 bukan subkegiatan paket nyata. Sumber asli dan isian subkegiatan lain tetap dipertahankan.</p><button type="button" data-act="satriaFixDemoSub">Bersihkan kode contoh pada paket/Bank RUP</button></div>`:'';return `<div class="row satria-page-heading"><div><h2>Paket Pengadaan TA ${S.ui.tahun}</h2><p class="mut">Daftar paket mengikuti filter OPD dan tahun aktif.</p></div><button type="button" data-act="newpaket">+ Pilih RUP dari Bank</button></div>${demoNotice}<div id="paketOverview">${satriaHumanPaketOverview()}</div><div class="card satria-paket-card"><div class="row satria-paket-toolbar"><label for="qPaket">Cari paket</label><input id="qPaket" type="search" autocomplete="off" placeholder="Cari RUP, nama, Sub Kegiatan atau nilai kontrak…" value="${esc(S.ui.q||'')}" aria-controls="paketTableResult"/><select id="pLife" aria-label="Filter kelengkapan data paket" style="max-width:200px">${[["all","Semua kelengkapan"],["draf","Draf · belum ada kode RUP"],["berjalan","Berjalan · data belum lengkap"],["lengkap","Lengkap"],["arsip","Diarsipkan"]].map(([v,l])=>`<option value="${v}" ${(S.ui.plife||"all")===v?"selected":""}>${l}</option>`).join("")}</select><select id="pStageFilter" aria-label="Filter status tahapan paket">${PAKET_STAGE_OPTIONS.map(([v,l])=>`<option value="${esc(v)}" ${paketStageSelected()===v?"selected":""}>${esc(l)}</option>`).join('')}</select><select id="pFollowFilter" aria-label="Filter status tindak lanjut"><option value="all" ${paketFollowFilter()==='all'?'selected':''}>Semua tindak lanjut</option>${paketFollowOptions(paketFollowFilter())}</select><select id="pSubFilter" aria-label="Filter Sub Kegiatan"><option value="all">Semua Sub Kegiatan</option>${subOptions.map(([key,label])=>`<option value="${esc(key)}" ${S.ui.paketSubFilter===key?"selected":""}>${esc(label)}</option>`).join('')}</select><select id="pSubGroup" aria-label="Pengelompokan paket"><option value="none">Urut nomor paket</option><option value="sub" ${S.ui.paketListGroup==='sub'?'selected':''}>Kelompokkan Sub Kegiatan</option></select><select id="pListView" aria-label="Tampilan daftar paket">${PAKET_VIEW_OPTIONS.map(([v,l])=>`<option value="${v}" ${paketViewPreference()===v?'selected':''}>${esc(l)}</option>`).join('')}</select><select id="pListSort" aria-label="Urutkan daftar paket">${PAKET_SORT_OPTIONS.map(([v,l])=>`<option value="${v}" ${paketSortSelected()===v?'selected':''}>${esc(l)}</option>`).join('')}</select><span class="satria-result-count">${paketListForView().length} paket</span></div>${paketContractRangeMarkup()}<div id="paketTableResult" aria-live="polite">${paketListMarkup()}</div></div>`}
 
 function readiness(p){const reuse=S.paket.filter(x=>x.id!==p.id&&rupBankKey(x)===rupBankKey(p)&&String(p.rup||'').trim()).length;const H=hps(p);
 const C=[['Kode RUP',!!p.rup],['Pagu',p.pagu>0],['Rincian barang',p.items.length>0],['HPS ≤ pagu',H>0&&H<=p.pagu],['Penawaran',p.penawaran.length>0],['Pemenang',!!pemenang(p)],['Tgl DPP',!!p.tglDpp],['PPK aktif',!!p.ppk && S.pejabat.some(x=>String(x.id)===String(p.ppk)&&String(x.opd)===String(p.opd)&&x.aktif!==false)],['Tgl BA Hasil',!!p.tglBahp]];
@@ -2952,12 +2978,14 @@ document.addEventListener('input',e=>{if(e.target?.id==='rupJsonIn'){S.ui.rupJso
 document.addEventListener('input',e=>{if(e.target?.id==='rupBankSearch'){const inp=e.target;S.ui.rupSearch=inp.value;const pos=inp.selectionStart;render();const next=$('#rupBankSearch');if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch(_){}}}});
 document.addEventListener('input',event=>{
  const input=event.target;
- if(!input||input.id!=='qPaket')return;
- S.ui.q=input.value;S.ui.paketListPage=1;
+ const key={qPaket:'q',pContractMin:'paketContractMin',pContractMax:'paketContractMax'}[input?.id];
+ if(!key)return;
+ S.ui[key]=input.value;S.ui.paketListPage=1;
  clearTimeout(paketSearchTimer);
  paketSearchTimer=setTimeout(()=>paketRefreshList(),90);
 });
 document.addEventListener('click',e=>{
+ if(e.target.closest?.('#pContractReset')){S.ui.paketContractMin='';S.ui.paketContractMax='';S.ui.paketListPage=1;for(const id of ['pContractMin','pContractMax']){const field=document.getElementById(id);if(field)field.value='';}clearTimeout(paketSearchTimer);return paketRefreshList({overview:false});}
  const button=e.target.closest?.('[data-paket-page]');
  if(!button||button.disabled||!document.getElementById('paketTableResult')?.contains(button))return;
  S.ui.paketListPage=Number(button.dataset.paketPage);paketRefreshList({overview:false});
@@ -2965,6 +2993,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target,d=t.dataset;
+ if(t.id==='pContractMin'||t.id==='pContractMax')return;
  if(t.id==='pFollowFilter'){S.ui.paketFollowFilter=t.value;S.ui.paketListPage=1;return paketRefreshList({overview:false})}
  if(t.matches?.('[data-follow-field]')){if(t.id==='followStatus'){const date=t.closest('[data-follow-panel]').querySelector('#followDate');date.value=t.value==='unknown'?'':paketFollowToday();}return;}
  if(t.id==='pListView'){paketSetView(t.value);return paketRefreshList({overview:false})}
