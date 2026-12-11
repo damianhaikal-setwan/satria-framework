@@ -30,8 +30,8 @@
       "sha256": "740990351d603f40397c792442f560b88bcd394437ddf322c28f46fcbd16cff0"
     },
     "frontend/refactor/css/02-legacy-theme-print.css": {
-      "bytes": 112925,
-      "sha256": "c4b3f4aef027d1292323e0e8110c82cc29a938688c8e1e61473b972a386e534f"
+      "bytes": 113335,
+      "sha256": "c47b80b27f4c47d1a4b43879a6483ce1d1dc521e999e31634234e12c83ad57b6"
     },
     "frontend/refactor/css/03-dpp-control-panel.css": {
       "bytes": 2303,
@@ -126,8 +126,8 @@
       "sha256": "a97afcc635b2ef663c637179d08ed8df046f5a2e6e7ef003ba4be98e02123110"
     },
     "frontend/refactor/js/01-app-core.js": {
-      "bytes": 353817,
-      "sha256": "592c68c9cb69148c9f0e536488e9387b4ffb62112d5469a9aa68d18fd76c45ee"
+      "bytes": 357901,
+      "sha256": "c7ee0b5f7d9f0fd24a777044ee14f93ccb042fecc6c670087ec8b0b17d837122"
     },
     "frontend/refactor/js/02-premium-ui.js": {
       "bytes": 3603,
@@ -138,8 +138,8 @@
       "sha256": "7a24a4b4413dce694c842011022c56484e8deb88be18393d66b2182b3a27276a"
     },
     "frontend/refactor/js/05-cloud-sync.js": {
-      "bytes": 70623,
-      "sha256": "b97cd65bd5394db7688c2ed121be2542ee56c0db9bcc19cd23ada677b7a64867"
+      "bytes": 73602,
+      "sha256": "e2fe40c27947125572cfd5ba234dd58e525867470b59b8c3459a9dd44fe8cd54"
     },
     "frontend/refactor/js/06-pwa-startup.js": {
       "bytes": 2953,
@@ -162,8 +162,8 @@
       "sha256": "c6ecdfe966db6586aea1c2dd72aeaf4948847b0c6e88633f2a9755e64d645d57"
     },
     "frontend/refactor/js/11-access-guard.js": {
-      "bytes": 2655,
-      "sha256": "a523b9d0050c2f48ea5b550f2c023fc966218b9b49eae176edb5a0a2d513bf64"
+      "bytes": 2668,
+      "sha256": "33cf63cf231762ea6474086706fa7df5cdc3dcd5e1c0c936c0c11a474ab8e245"
     },
     "frontend/refactor/js/12-document-field-navigation.js": {
       "bytes": 8497,
@@ -274,16 +274,16 @@
       "sha256": "a5edbd07954f16aa607923534316800d85eb36ad9f0cd8146a1d7d02386f0ce6"
     },
     "frontend/satria-cloud-admin-create.js": {
-      "bytes": 21074,
-      "sha256": "e9eadd8a9b5432f072b6d1f769702c2dbb8752a6400f96048cabea08363785b3"
+      "bytes": 21138,
+      "sha256": "5ee8bb3434f739b9cd5c9eb5da8097d3beeb16f035e3b00e4338c63b66e58c4e"
     },
     "frontend/satria-cloud-admin-roster.js": {
       "bytes": 51030,
       "sha256": "9ef255b7766b144164d190bd9b165598ec73bcb95903da492a3677feb929c712"
     },
     "frontend/satria-cloud-delta.js": {
-      "bytes": 7521,
-      "sha256": "82b5f91469117fb98a0d51a90e9b16a0c6e9b88cd6cb4efe8e13adc6b73559cd"
+      "bytes": 8791,
+      "sha256": "3719f40ac949b17ccd2bc3c190722f406e0d0bbf8abef820a5a7a6b3dea14885"
     },
     "frontend/satria-cloud-scope.js": {
       "bytes": 3748,
@@ -410,16 +410,16 @@
       "sha256": "544daedeb0c67770bb512042401b428fa4d85dede12cdad5de5e9421352ce139"
     },
     "index.html": {
-      "bytes": 25161,
-      "sha256": "7738813ccce44c1576114381b122e673720ffc8ee5abb27637f6a363f6c7d677"
+      "bytes": 25747,
+      "sha256": "fd11bf8993f631aa893b3d66d120123c0a4be189873f19e03f7e511356e6eb28"
     },
     "manifest.json": {
       "bytes": 834,
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7745,
-      "sha256": "8665f8e83c0eaaa3a47f2c26000294053d617209c9523785c01b1a50a27d9865"
+      "bytes": 7768,
+      "sha256": "03ec4f753a2ac5e09ae6d7154b8acc3fae84483e238812c6b8c783b81524ba9f"
     }
   }
 }
