@@ -11,8 +11,8 @@ const clone=delta.cloneJson;
 const base=()=>({rupBank:[{id:'r1',opd:'o1',tahun:2026},{id:'r2',opd:'o1',tahun:2026}],paket:[{id:'p1',opd:'o1',tahun:2026,nama:'A'},{id:'p2',opd:'o1',tahun:2026,nama:'B'}],opd:[{id:'o1'},{id:'o2'}],unit:[],pejabat:[],penyedia:[],akun:[],kode:[],pemda:{},meta:{},penomoran:{},tahun:[2026]});
 const inventory=p=>Object.fromEntries(delta.ARRAY_DELTAS.map(c=>[c,(p[c]||[]).map(r=>delta.rowKey(c,r))]));
 const settings=p=>Object.fromEntries(delta.SETTING_DELTAS.map(c=>[c,p[c]]));
-function serverFixture(){
-  let payload=base(),version=1,history=new Map([[1,clone(payload)]]),lost=false;
+function serverFixture(initial=base(),assigned=null){
+  let payload=clone(initial),version=1,history=new Map([[1,clone(payload)]]),lost=false;
   const calls=[];
   function commit(changes){payload=delta.applyDeltaToPayload(payload,changes);version++;history.set(version,clone(payload));}
   const client={rpc:async(name,args)=>{
@@ -25,9 +25,9 @@ function serverFixture(){
     }
     if(name==='satria_get_incremental_records'){
       const old=history.get(args.p_since);
-      if(!old)return {data:{mode:'full',version,scope:null,payload:clone(payload)},error:null};
-      if(args.p_since===version)return {data:{mode:'unchanged',version,scope:null},error:null};
-      return {data:{mode:'records',version,scope:null,inventory:inventory(payload),settings:settings(payload),changes:delta.makeDelta(old,payload).filter(c=>c.op==='upsert')},error:null};
+      if(!old)return {data:{mode:'full',version,scope:assigned,payload:clone(payload)},error:null};
+      if(args.p_since===version)return {data:{mode:'unchanged',version,scope:assigned},error:null};
+      return {data:{mode:'records',version,scope:assigned,inventory:inventory(payload),settings:settings(payload),changes:delta.makeDelta(old,payload).filter(c=>c.op==='upsert')},error:null};
     }
     throw Error('Unexpected RPC '+name);
   },from:table=>({select:()=>({eq:()=>({maybeSingle:async()=>{calls.push({name:table});return {data:table==='satria_sync_events'?{version}:{version,payload:clone(payload)},error:null}}})})})};
@@ -104,6 +104,37 @@ const name=(p,id)=>p.paket.find(r=>r.id===id)?.nama;
   // Autosave debounce has an upper bound; redundant checks are coalesced.
   const j=environment(srv,{id:'j'});j.edit('p1','x');for(let i=0;i<5;i++){j.advance(1000);j.edit('p1','x'+i)}assert([...j.timers.values()].some(t=>t.delay===0));
   const k=environment(srv,{id:'k'});const calls=srv.calls.length;await Promise.all([k.api.check(),k.api.check(),k.api.check()]);assert.equal(srv.calls.slice(calls).filter(c=>c.name==='satria_sync_events').length,1);
+  // Ten independent operator sessions, same OPD; first wave starts on identical version.
+  // Run both distinct account identities and a shared login (different tab/device IDs).
+  for(const shared of [false,true]){
+    const assigned={role:'operator',opd_ids:['o1'],years:[2026],can_write:true};
+    const initial=scope.project(base(),assigned,'operator').payload;
+    initial.paket=Array.from({length:10},(_,i)=>({id:'p'+i,opd:'o1',tahun:2026,nama:'before'}));
+    const busy=serverFixture(initial,assigned);
+    const sessions=Array.from({length:10},(_,i)=>environment(busy,{id:shared?'shared':'op-'+i,tab:'device-'+i,role:'operator',assigned}));
+    sessions.forEach((x,i)=>x.edit('p'+i,'edit-'+i));
+    for(let wave=0;wave<12&&sessions.some(x=>x.ctx.S.dirty);wave++){
+      await Promise.all(sessions.filter(x=>x.ctx.S.dirty).map(x=>x.api.save()));
+      await Promise.all(sessions.filter(x=>x.ctx.S.dirty).map(x=>x.api.reconcile()));
+    }
+    for(let i=0;i<10;i++){assert.equal(name(busy.payload,'p'+i),'edit-'+i);assert.equal(sessions[i].ctx.S.dirty,false);assert.equal(sessions[i].api.inspect().conflictActive,false);}
+  }
+  // Independent follow-up and procurement body can merge; competing follow-ups cannot.
+  const original=base(),local=clone(original),remote=clone(original);
+  local.paket[0].tindakLanjut={status:'paid'};remote.paket[0].nama='new contract body';
+  let merge=delta.rebasePending(remote,delta.makePending(original,local));
+  assert.equal(merge.conflicts.length,0);assert.equal(merge.payload.paket[0].nama,'new contract body');assert.equal(merge.payload.paket[0].tindakLanjut.status,'paid');
+  remote.paket[0].tindakLanjut={status:'payment'};
+  assert.equal(delta.rebasePending(remote,delta.makePending(original,local)).conflicts.length,1);
+  delete remote.paket[0].tindakLanjut;remote.paket[0].arsip=true;
+  assert.equal(delta.rebasePending(remote,delta.makePending(original,local)).conflicts.length,1);
+  // Verify explicit logout uses local scope and refuses to discard pending work.
+  const logout=section('  async function signOut(){','  function downloadConfiguredHtml(){');
+  assert(logout.includes("auth.signOut({scope:'local'})"));
+  const signoutTest=environment(serverFixture());signoutTest.edit('p1','unsaved');
+  vm.runInContext(logout+'\nthis.testSignOut=signOut;',signoutTest.ctx);
+  await signoutTest.ctx.testSignOut();assert(signoutTest.ctx.S.dirty);await signoutTest.api.flush();assert(signoutTest.storage.has(signoutTest.api.key()));
+  console.log('PASS 10 concurrent sessions (shared and personal identities), follow-up merge/conflict, pending logout guard');
   // Migration contract: no direct authenticated table access; existing write/restore RPC not replaced.
   const sql=fs.readFileSync(path.join(root,'supabase/migrations/20261202000200_satria_incremental_records.sql'),'utf8');
   assert(sql.includes('enable row level security'));assert(sql.includes('revoke all on public.satria_sync_records from public, anon, authenticated'));assert(sql.includes('public.satria_get_scoped_state(p_organization_id)'));assert(sql.includes('t.revision>p_since'));assert(!/delete\s+from\s+public\.satria_state\b/i.test(sql));

@@ -88,6 +88,7 @@ for(const [dirty,conflict,shouldRetry] of [[true,false,true],[false,false,false]
  assert.equal(retries,shouldRetry?1:0,'retry online tergantung pending dan konflik');
  assert.equal(checks,1);
 }
-assert(cloud.includes('isTemporary(e)&&S.dirty&&autoRetryAttempt<6'));
+assert(cloud.includes('isTemporary(e)&&S.dirty'));
+assert(cloud.includes('Math.min(autoRetryAttempt++,5)')); // capped delay, not capped attempts
 assert(cloud.includes('window.SATRIA_SYNC_HEALTH=Object.freeze('));
 console.log('PASS P1/P3: backup pending/clean, pemulihan simulasi valid/invalid/batal, retry online dan status sync tetap terjaga');

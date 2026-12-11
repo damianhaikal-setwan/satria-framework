@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');
+const d=require('../frontend/satria-cloud-delta.js');
+const p={id:'p',opd:'o',tahun:2026,rup:'1',arsip:false,pagu:100,tindakLanjut:{status:'pending'}};
+const base={paket:[p]}, local={paket:[{...p,tindakLanjut:{status:'ppk'}}]}, remote={paket:[{...p,pagu:200}]};
+const pending=d.makePending(base,local);
+const result=d.rebasePending(remote,pending);
+assert.equal(result.conflicts.length,0);assert.equal(result.payload.paket[0].pagu,200);assert.equal(result.payload.paket[0].tindakLanjut.status,'ppk');
+assert.equal(d.rebasePending({paket:[{...p,tindakLanjut:{status:'paid'}}]},pending).conflicts.length,1);
+assert.equal(d.rebasePending({paket:[{...p,arsip:true}]},pending).conflicts.length,1);
+console.log('PASS independent follow-up merge and conflict protection');

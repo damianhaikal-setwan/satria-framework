@@ -6,6 +6,14 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 source=ast.parse((ROOT/'tools/test_cloud_trash_stage2_browser.py').read_text())
 INJECT=next(ast.literal_eval(n.value) for n in source.body if isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and x.id=='INJECT' for x in n.targets))
+INJECT=INJECT.replace("rpc:async(name,args)=>{", """rpc:async(name,args)=>{
+   if(name==='satria_package_audit_list'){
+     server.auditCalls=(server.auditCalls||0)+1;
+     if(server.role!=='admin')return {data:null,error:{message:'denied'}};
+     if(server.auditDelay)await new Promise(r=>setTimeout(r,server.auditDelay));
+     return {data:args.p_before?[]:Array.from({length:50},(_,i)=>({event_id:100-i,package_id:'AUDIT-PRIVATE-'+i,actor_id:'qa',auth_session_id:'session-qa',recorded_at:'2026-12-11T00:00:00Z',operation:'update',changed_fields:['tindakLanjut'],previous_status:'ppk',next_status:'paid'})),error:null};
+   }
+""")
 with sync_playwright() as p:
  browser=p.chromium.launch(headless=True,executable_path=shutil.which('chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
  page=browser.new_page(viewport={'width':1366,'height':900})
@@ -38,6 +46,14 @@ with sync_playwright() as p:
  page.locator('#scPassword').fill('password123')
  page.locator('#scConnect').click()
  page.wait_for_function("window.SATRIA_CLOUD_TRASH.ready && window.SATRIA_CLOUD_ROLE==='admin'",timeout=12000)
+ page.locator('#satriaCloudOpen').click()
+ page.locator('#scPackageAudit summary').click()
+ page.locator('#scAuditLoad').click()
+ page.wait_for_function("document.querySelectorAll('#scAuditRows li').length===50")
+ assert 'session-qa' in page.locator('#scAuditRows').inner_text()
+ page.locator('#scAuditMore').click()
+ page.wait_for_function("document.getElementById('scAuditStatus').textContent==='Tidak ada riwayat tambahan.'")
+ page.locator('#scClose').click()
  page.evaluate("location.hash='#user';route()")
  page.wait_for_timeout(200)
  page.evaluate("document.getElementById('satriaOpenCreateUser')?.click()")
@@ -46,9 +62,11 @@ with sync_playwright() as p:
  page.evaluate('''() => { const rows=document.querySelector('#satriaAdminUsersRows');if(rows)rows.innerHTML='<tr><td>SECRET-OLD-SESSION</td></tr>'; }''')
  page.locator('#satriaCreateUserModal [data-satria-user-close]').first.click()
  page.locator('#satriaCloudOpen').click()
+ page.evaluate("__mockSatriaServer.auditDelay=700;document.getElementById('scAuditLoad').click()")
  page.locator('#scSignOut').click()
  page.wait_for_function("window.SATRIA_CLOUD_ROLE===null",timeout=8000)
  assert page.evaluate("document.getElementById('satriaCreateUserModal').hidden")
+ assert page.evaluate("document.getElementById('scPackageAudit').hidden && !document.getElementById('scAuditRows').children.length")
  assert not page.evaluate("document.body.textContent.includes('SECRET-OLD-SESSION')")
  # Second user in same org has Viewer role and may not access admin modal.
  page.evaluate("__mockSatriaServer.role='viewer'")
@@ -59,8 +77,14 @@ with sync_playwright() as p:
  page.evaluate("location.hash='#user';route()")
  page.evaluate("document.getElementById('satriaOpenCreateUser')?.click()")
  assert page.evaluate("document.getElementById('satriaCreateUserModal').hidden")
+ assert page.evaluate("document.getElementById('scPackageAudit').hidden && !document.getElementById('scAuditRows').children.length")
  assert not page.evaluate("document.body.textContent.includes('SECRET-OLD-SESSION')")
+ page.wait_for_timeout(800)
+ assert not page.evaluate("document.body.textContent.includes('AUDIT-PRIVATE-')")
+ calls=page.evaluate('__mockSatriaServer.auditCalls')
+ page.evaluate("document.getElementById('scAuditLoad').click()")
+ assert page.evaluate('__mockSatriaServer.auditCalls')==calls
  assert not errors,errors
  assert not missing,missing
- print('PASS Stage5 browser: admin module loaded, live session, admin create UI, cross-session roster cleared, Viewer blocked (mock cloud)')
+ print('PASS Stage5 browser: admin module loaded, live session, admin create UI, cross-session roster cleared, Viewer blocked, audit pagination and stale-session protection (mock cloud)')
  browser.close()
