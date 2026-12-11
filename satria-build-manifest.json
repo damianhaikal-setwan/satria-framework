@@ -30,8 +30,8 @@
       "sha256": "740990351d603f40397c792442f560b88bcd394437ddf322c28f46fcbd16cff0"
     },
     "frontend/refactor/css/02-legacy-theme-print.css": {
-      "bytes": 114765,
-      "sha256": "63a012737017e36610a636e3ba3282d41c36bb0e86d40003b8e511f330a521a8"
+      "bytes": 115727,
+      "sha256": "a62803cd4032968d0480ad87209eeba92ecd28565f3788da34bb9e9d7b039cbf"
     },
     "frontend/refactor/css/03-dpp-control-panel.css": {
       "bytes": 2303,
@@ -418,8 +418,8 @@
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7772,
-      "sha256": "d1cb776658f6a49799e16a3573b948222df0b4bd7c9b0ec2330b8ea6245f42fb"
+      "bytes": 7785,
+      "sha256": "fc425e603dd3687bb75939b9e6df1012f7b70d59e78707d04b4f4dc7c5c34f47"
     }
   }
 }
