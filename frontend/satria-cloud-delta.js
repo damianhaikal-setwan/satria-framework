@@ -92,7 +92,26 @@
       const actual=recordAt(remote,c), before=p.beforePresent?p.before:undefined;
       const desired=c.op==='delete'?undefined:c.op==='replace'?c.value:c.row;
       if(payloadEqual(actual,desired))continue; // lost acknowledgement / already committed
-      if(!payloadEqual(actual,before)){conflicts.push({collection:c.collection,id:c.id||c.collection});continue;}
+      if(!payloadEqual(actual,before)){
+        // Only the operational follow-up is independent of the procurement record.
+        // Keep all other record fields atomic; never merge lifecycle or scope changes.
+        if(c.collection==='paket'&&c.op==='upsert'&&before&&actual&&desired){
+          const body=({tindakLanjut,...rest})=>rest;
+          const stable=['id','opd','tahun','arsip','rup','metode'].every(k=>payloadEqual(before[k],actual[k])&&payloadEqual(before[k],desired[k]));
+          const localFollow=payloadEqual(body(before),body(desired));
+          const remoteFollow=payloadEqual(body(before),body(actual));
+          const localChanged=!payloadEqual(before.tindakLanjut,desired.tindakLanjut);
+          const remoteChanged=!payloadEqual(before.tindakLanjut,actual.tindakLanjut);
+          if(stable&&(!localChanged||!remoteChanged||payloadEqual(desired.tindakLanjut,actual.tindakLanjut))&&(localFollow||remoteFollow)){
+            const row=cloneJson(localFollow?actual:desired);
+            const follow=localChanged?desired.tindakLanjut:actual.tindakLanjut;
+            if(follow===undefined)delete row.tindakLanjut;else row.tindakLanjut=cloneJson(follow);
+            if(!payloadEqual(row,actual))changes.push({...c,row});
+            continue;
+          }
+        }
+        conflicts.push({collection:c.collection,id:c.id||c.collection});continue;
+      }
       changes.push(c);
     }
     return {conflicts,changes,payload:conflicts.length?null:applyDeltaToPayload(remote,changes)};

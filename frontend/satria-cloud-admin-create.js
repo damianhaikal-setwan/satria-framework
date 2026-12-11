@@ -57,7 +57,7 @@
 </style>
     <section class="satria-user-modal" role="dialog" aria-modal="true" aria-labelledby="satriaUserModalTitle">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div><h2 id="satriaUserModalTitle">Tambah akun Operator / PPKom</h2><p>Akun dibuat Admin dengan akses dibatasi OPD dan tahun anggaran di server.</p></div>
+        <div><h2 id="satriaUserModalTitle">Tambah akun Operator / PPKom</h2><p>Buat satu akun pribadi untuk setiap operator. Operator dengan OPD dan tahun yang sama bekerja pada data bersama. Jangan berbagi password.</p></div>
         <button type="button" data-satria-user-close aria-label="Tutup modal">Tutup</button>
       </div>
       <div class="satria-user-note">
