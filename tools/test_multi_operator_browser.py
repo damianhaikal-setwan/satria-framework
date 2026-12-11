@@ -58,6 +58,18 @@ with sync_playwright() as api:
     page.locator('#pOwnerFilter').select_option('mine')
     assert page.locator('#paketTableResult tbody tr').count()==1
     page.locator('#pOwnerFilter').select_option('all')
+    # Verify actual computed colors against the full theme cascade, not just CSS classes.
+    colors={'unknown':'rgb(241, 245, 249)','pending':'rgb(226, 232, 240)','ppk':'rgb(219, 234, 254)','payment':'rgb(254, 243, 199)','paid':'rgb(220, 252, 231)'}
+    quick=page.locator('[data-follow-quick="qa-p-0"]')
+    for theme in ('light','dark'):
+        page.evaluate('(theme)=>document.documentElement.setAttribute("data-theme",theme)',theme)
+        for status,color in colors.items():
+            quick.select_option(status)
+            quick.focus()
+            assert quick.evaluate('(el)=>getComputedStyle(el).backgroundColor')==color,(theme,status,quick.evaluate('(el)=>getComputedStyle(el).backgroundColor'))
+            quick.blur()
+            assert quick.evaluate('(el)=>getComputedStyle(el).backgroundColor')==color,(theme,status)
+    page.evaluate('document.documentElement.setAttribute("data-theme","light")')
     page.locator('[data-follow-quick="qa-p-0"]').select_option('ppk')
     assert page.evaluate("P('qa-p-0').tindakLanjut.status")=='ppk'
     page.locator('[data-follow-all]').check()
