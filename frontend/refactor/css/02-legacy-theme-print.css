@@ -1057,3 +1057,6 @@ header button[data-act="export"]{
 #main .satria-paket-contract-range small{flex-basis:100%;color:var(--mut)}
 #main .satria-paket-contract-range small:empty{display:none}
 @media(max-width:767px){#main .satria-paket-contract-range>div{flex-basis:100%}}
+
+/* Multi-operator follow-up controls */
+.satria-follow-quick{display:block;width:100%;max-width:100%;min-height:36px;margin-top:6px}.satria-follow-select-label{display:flex;align-items:center;gap:6px;font-size:.8rem;margin-top:6px}.satria-follow-select-label input{width:auto}.satria-follow-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0}.satria-follow-bulk small{flex-basis:100%}
