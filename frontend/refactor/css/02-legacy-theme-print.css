@@ -1040,9 +1040,16 @@ header button[data-act="export"]{
 
 /* Status tindak lanjut — terpisah dari tahapan pengadaan. */
 #main .satria-follow-badge{display:inline-block;max-width:100%;padding:5px 10px;border-radius:12px;font-size:12px;font-weight:700;line-height:1.45;white-space:normal;overflow-wrap:anywhere;background:var(--bg-2);color:var(--ink);border:1px solid var(--bd)}
-#main .follow-ppk{background:#dbeafe;color:#1e40af;border-color:#bfdbfe}
-#main .follow-payment{background:#fef3c7;color:#92400e;border-color:#fde68a}
-#main .follow-paid{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+#main .follow-unknown{--follow-bg:#f1f5f9;--follow-ink:#475569;--follow-border:#cbd5e1}
+#main .follow-pending{--follow-bg:#e2e8f0;--follow-ink:#334155;--follow-border:#94a3b8}
+#main .follow-ppk{--follow-bg:#dbeafe;--follow-ink:#1e40af;--follow-border:#93c5fd}
+#main .follow-payment{--follow-bg:#fef3c7;--follow-ink:#92400e;--follow-border:#fbbf24}
+#main .follow-paid{--follow-bg:#dcfce7;--follow-ink:#166534;--follow-border:#86efac}
+#main .satria-follow-badge{background:var(--follow-bg,var(--bg-2));color:var(--follow-ink,var(--ink));border-color:var(--follow-border,var(--bd))}
+/* Override the global Gen Z form theme only for status controls; keep its focus ring. */
+#main select.satria-follow-quick[data-follow-quick]{background:var(--follow-bg,var(--bg-2))!important;color:var(--follow-ink,var(--ink))!important;border-color:var(--follow-border,var(--bd))!important}
+#main select.satria-follow-quick[data-follow-quick]:focus{background:var(--follow-bg,var(--bg-2))!important;color:var(--follow-ink,var(--ink))!important;border-color:var(--follow-border,var(--bd))!important}
+#main select.satria-follow-quick[data-follow-quick] option{background:var(--card-solid);color:var(--ink)}
 #main .satria-follow-card{display:grid;justify-items:start;gap:4px;margin-top:8px}
 #main .satria-follow-card small{color:var(--mut)}
 #main .satria-follow-panel{margin-top:16px}
