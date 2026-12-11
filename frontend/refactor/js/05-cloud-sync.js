@@ -1057,6 +1057,23 @@
   window.addEventListener('online',()=>{if(!member)restorePersistedSession(false).catch(showError)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!member)restorePersistedSession(false).catch(showError)});
 
+  // Read-only roster for package responsibility; never expose credentials or modify membership.
+  window.SATRIA_PACKAGE_OPERATORS=async function(opd,year){
+    const context=captureSession();
+    const valid=()=>sameSession(context)&&context.member?.role==='admin'&&!!context.orgId&&cloudStateReady;
+    if(!valid())throw new Error('Login Admin dan tarik data cloud terlebih dahulu.');
+    const candidates=new Map();
+    for(let page=1;page<=2000;page++){
+      const {data,error}=await context.client.functions.invoke('admin-list-users',{body:{organization_id:context.orgId,page,page_size:50}});
+      if(!valid())throw new Error('Sesi Admin berubah.');
+      if(error||data?.ok!==true||data.organization_id!==context.orgId||!Array.isArray(data.users)||Number(data.page)!==page||!Number.isSafeInteger(Number(data.total))||Number(data.total)<0)throw new Error('Daftar operator cloud tidak dapat dimuat. Periksa fungsi admin-list-users.');
+      for(const u of data.users){if(u.role==='operator'&&u.active===true&&u.id&&Array.isArray(u.opd_ids)&&u.opd_ids.map(String).includes(String(opd))&&Array.isArray(u.year_ids)&&u.year_ids.map(Number).includes(Number(year)))candidates.set(String(u.id),{id:'auth-'+u.id,nama:String(u.display_name||u.email||u.id)});}
+      if(page*50>=Number(data.total))return [...candidates.values()].sort((a,b)=>a.nama.localeCompare(b.nama,'id-ID'));
+      if(data.users.length!==50)throw new Error('Daftar operator tidak lengkap. Muat ulang.');
+    }
+    throw new Error('Daftar operator melebihi batas.');
+  };
+
   // Stage 5B: instantiate administration UI with LIVE session, no duplicate listeners.
   for(const install of ['SATRIA_INSTALL_CLOUD_ADMIN_CREATE','SATRIA_INSTALL_CLOUD_ADMIN_ROSTER']){
     if(typeof window[install]!=='function')
