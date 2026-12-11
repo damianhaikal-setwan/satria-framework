@@ -52,6 +52,7 @@ with sync_playwright() as api:
     search('69000001',1)
     search('Paket uji 4',3)
     search('',24)
+    page.locator('.satria-paket-advanced summary').click()
     page.locator('#pContractMin').fill('12.500.000')
     page.locator('#pContractMax').fill('15000000')
     page.wait_for_timeout(180)
@@ -73,6 +74,7 @@ with sync_playwright() as api:
     assert rows.count()==24 and page.locator('#pContractMin').input_value()==''
     page.evaluate("S.ui.user='qa-viewer';render()")
     page.set_viewport_size({'width':390,'height':900})
+    page.locator('.satria-paket-advanced summary').click()
     page.locator('#pContractMin').fill('15000000')
     page.wait_for_timeout(180)
     assert page.locator('.satria-mobile-paket-card').count()==3

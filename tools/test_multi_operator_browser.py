@@ -22,9 +22,9 @@ with sync_playwright() as api:
     page.set_content((ROOT/'index.html').read_text().replace('<head>','<head><base href="https://satria.local/">',1),wait_until='domcontentloaded',timeout=30000)
     page.wait_for_timeout(300)
     page.evaluate('''()=>{
-      const p=JSON.parse(JSON.stringify(SEED.paket[0]));
+      window.SATRIA_CLOUD_CONFIGURED=false;const p=JSON.parse(JSON.stringify(SEED.paket[0]));
       const long='Penyediaan layanan administrasi perkantoran dan kegiatan operasional yang memerlukan informasi lengkap '.repeat(7).trim();
-      S.users=[{id:'qa',nama:'QA',role:'Admin',aktif:true},{id:'qa-viewer',nama:'QA Viewer',role:'Viewer',aktif:true,opd:[p.opd],years:[p.tahun]}];
+      S.users=[{id:'qa',nama:'QA',role:'Admin',aktif:true},{id:'qa-op',nama:'QA Operator',role:'Operator',aktif:true,opd:[p.opd],years:[p.tahun]},{id:'qa-out',nama:'Outside',role:'Operator',aktif:true,opd:['other-opd'],years:[p.tahun]},{id:'qa-viewer',nama:'QA Viewer',role:'Viewer',aktif:true,opd:[p.opd],years:[p.tahun]}];
       S.ui.user='qa';S.ui.tahun=p.tahun;S.ui.opd='all';S.ui.plife='all';S.ui.paketStageFilter='all';S.ui.q='';
       S.kode=[{kode:'1.02.03',nama:'Pengelolaan administrasi kantor'}];
       const base={...p,arsip:false,sub:'',subKeg:'',subKegKode:'',subKegNama:'',items:[],penawaran:[],pagu:1000000};
@@ -40,18 +40,44 @@ with sync_playwright() as api:
       window.qaData=JSON.stringify(persistable());window.qaRevision=persistRevision;
     }''')
     row=page.locator('#paketTableResult tbody tr').first
-    row.locator('[data-act=assignPaketSelf]').click()
-    assert page.evaluate("P('qa-p-0').operatorTugas.id")=='qa'
+    assert page.locator('[data-act=assignPaketSelf]').count()==0
+    assert page.locator('#pOwnerFilter').count()==0
+    assert not page.locator('#pBulkBar').is_visible()
+    row.locator('[data-act=assignPaketAdmin]').click()
+    select=row.locator('.satria-owner-select')
+    assert select.locator('option[value="qa-out"]').count()==0
+    select.select_option('qa-op')
+    assert page.evaluate("P('qa-p-0').operatorTugas.id")=='qa-op'
+    page.evaluate("S.ui.user='qa-op';render()")
+    assert page.locator('[data-act=assignPaketAdmin]').count()==0
+    page.locator('[data-act=assignPaketSelf][data-id=qa-p-0]').click()
+    assert page.evaluate("!P('qa-p-0').operatorTugas")
+    page.wait_for_timeout(750)
+    page.locator('[data-act=assignPaketSelf][data-id=qa-p-0]').click()
+    assert page.evaluate("P('qa-p-0').operatorTugas.id")=='qa-op' 
     page.locator('#pOwnerFilter').select_option('mine')
     assert page.locator('#paketTableResult tbody tr').count()==1
     page.locator('#pOwnerFilter').select_option('all')
     page.locator('[data-follow-quick="qa-p-0"]').select_option('ppk')
     assert page.evaluate("P('qa-p-0').tindakLanjut.status")=='ppk'
+    page.locator('[data-follow-all]').check()
+    assert page.locator('#pBulkCount').inner_text()=='24'
+    page.locator('[data-act=clearPaketFollowPick]').click()
+    assert not page.locator('#pBulkBar').is_visible()
     page.locator('[data-follow-pick="qa-p-0"]').check()
     page.locator('[data-follow-pick="qa-p-1"]').check()
     page.locator('#pBulkFollow').select_option('payment')
     page.locator('[data-act=savePaketFollowBulk]').click()
     assert page.evaluate("['qa-p-0','qa-p-1'].every(id=>P(id).tindakLanjut.status==='payment')")
+    page.evaluate("S.ui.user='qa';render()")
+    row.locator('[data-act=assignPaketAdmin]').click()
+    row.locator('.satria-owner-select').select_option('__clear__')
+    assert page.evaluate("!P('qa-p-0').operatorTugas")
+    page.wait_for_timeout(750)
+    page.set_viewport_size({'width':390,'height':900})
+    page.wait_for_timeout(250)
+    page.locator('[data-follow-all]').check()
+    assert page.locator('#pBulkCount').inner_text()=='24'
     page.evaluate("S.ui.user='qa-viewer';render()")
     assert page.locator('[data-follow-quick]').count()==0
     assert page.locator('[data-act=assignPaketSelf]').count()==0
