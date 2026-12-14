@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXTRA = ('sw.js', '_headers', '_redirects')
+EXTRA = ('sw.js', '_headers', '_redirects', 'commercial.html', 'frontend/satria-platform.js', 'frontend/satria-platform.css')
 
 
 class References(HTMLParser):
