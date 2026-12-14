@@ -433,8 +433,26 @@
   window.addEventListener('satria:cloud-session-reset',clearPackageAudit);
   $id('scAuditLoad')?.addEventListener('click',()=>void loadPackageAudit());
   $id('scAuditMore')?.addEventListener('click',()=>void loadPackageAudit(true));
+  // Organization-scoped entitlement administration; no change to Smart Sync or work approvals.
+  let workspaceAccessBusy=false;
+  function clearWorkspaceAccess(){workspaceAccessBusy=false;const target=$id('scPlatformTarget'),msg=$id('scPlatformStatus'),panel=$id('scPlatformWorkspace');if(target)target.value='';if(msg)msg.textContent='';if(panel){panel.hidden=true;panel.open=false;}for(const id of ['scPlatformGrant','scPlatformRevoke']){const b=$id(id);if(b)b.disabled=false;}}
+  async function setPlatformWorkspaceAccess(enable){
+    const context=captureSession(),msg=$id('scPlatformStatus'),target=$id('scPlatformTarget')?.value.trim();
+    if(!msg||workspaceAccessBusy||!context.client||context.member?.role!=='admin'||!context.orgId||!cloudStateReady)return;
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target||'')){msg.textContent='Masukkan UUID akun Super Admin yang valid.';return;}
+    if(!window.confirm((enable?'Berikan hak Admin':'Cabut hak Admin')+' organisasi ini untuk akun '+target+'?'))return;
+    workspaceAccessBusy=true;for(const id of ['scPlatformGrant','scPlatformRevoke']){const b=$id(id);if(b)b.disabled=true;}
+    msg.textContent='Mengirim perubahan hak akses ke server…';
+    try{const {data,error}=await context.client.rpc('satria_platform_set_workspace_access',{p_org:context.orgId,p_target:target,p_enable:enable});if(!sameSession(context))return;if(error)throw error;if(data!==enable)throw Error('Server belum mengonfirmasi hak akses yang diminta.');msg.textContent=enable?'Hak Admin organisasi aktif.':'Hak Admin organisasi dicabut. Sesi workspace harus ditutup.';}
+    catch(e){if(sameSession(context))msg.textContent='Gagal: '+String(e?.message||e);}
+    finally{if(sameSession(context)){workspaceAccessBusy=false;for(const id of ['scPlatformGrant','scPlatformRevoke']){const b=$id(id);if(b)b.disabled=false;}}}
+  }
+  window.addEventListener('satria:cloud-session-reset',clearWorkspaceAccess);
+  $id('scPlatformGrant')?.addEventListener('click',()=>void setPlatformWorkspaceAccess(true));
+  $id('scPlatformRevoke')?.addEventListener('click',()=>void setPlatformWorkspaceAccess(false));
   function applyUserLock(){
     window.SATRIA_CLOUD_ROLE=member?.role||null;
+    const workspacePanel=$id('scPlatformWorkspace');if(workspacePanel)workspacePanel.hidden=member?.role!=='admin'||!cloudStateReady;
     const auditPanel=$id('scPackageAudit');if(auditPanel)auditPanel.hidden=member?.role!=='admin';
     const u=$id('selUser');if(u){u.disabled=!!member;u.title=member?'Identitas ditentukan oleh Supabase Auth; pemilih lokal dinonaktifkan.':''}
     ['scUrl','scKey','scOrg'].forEach(id=>{const e=$id(id);if(e)e.disabled=!!member});
