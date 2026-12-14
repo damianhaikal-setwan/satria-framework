@@ -153,6 +153,13 @@
     <p id="scStatus" class="sc-status" role="status" aria-live="polite" data-kind="ok">SATRIA mengingat sesi Supabase di HP ini selama masih berlaku. Gunakan tombol Keluar untuk mengakhirinya.</p>
     <div class="sc-note sc-warning"><b>Jika muncul “Invalid login credentials”:</b> pastikan akun email ada di Supabase Dashboard → Authentication → Users pada project yang tertanam di file ini, lalu cek kata sandinya. Organization UUID tidak menentukan validitas email/kata sandi. Jika akun belum ada, buat akun Auth terlebih dahulu; setelah login berhasil, akun juga harus memiliki membership aktif pada organisasi ini.</div>
     <div class="sc-note"><b>Prosedur:</b> siapkan project staging → jalankan file SQL pendamping <code>satria-supabase-staging-bootstrap.sql</code> setelah ditinjau → buat akun Auth → bootstrap organisasi dan membership admin melalui SQL Editor → masukkan URL, publishable/anon key, dan UUID organisasi → login → tarik atau kirim snapshot. Ekspor backup lokal terlebih dahulu. Konflik versi tidak ditimpa otomatis. Simpan/unduh backup lokal, tarik versi cloud terbaru, lalu terapkan kembali perubahan yang memang diperlukan.</div>
+    <details id="scPlatformWorkspace" hidden>
+      <summary>Akses workspace Super Admin (Admin OPD)</summary>
+      <p>Pengaturan akun, bukan persetujuan pekerjaan. Admin OPD dapat memberi atau mencabut hak Admin organisasi untuk akun Super Admin yang telah terdaftar di platform. Tidak memberikan akses ke organisasi lain.</p>
+      <label>UUID akun Super Admin<input id="scPlatformTarget" type="text" autocomplete="off" placeholder="UUID akun Auth"></label>
+      <div class="sc-actions"><button type="button" id="scPlatformGrant">Berikan akses Admin</button><button type="button" id="scPlatformRevoke">Cabut akses Admin</button></div>
+      <p id="scPlatformStatus" role="status" aria-live="polite"></p>
+    </details>
     <details id="scPackageAudit" hidden><summary>Riwayat aktivitas paket (Admin)</summary>
       <p class="mut">Catatan server sejak migrasi audit diterapkan; tidak mencatat ulang riwayat lama.</p>
       <div class="sc-actions"><button type="button" id="scAuditLoad">Muat riwayat</button><button type="button" id="scAuditMore" disabled>Muat berikutnya</button></div>
