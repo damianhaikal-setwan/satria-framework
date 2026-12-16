@@ -34,7 +34,7 @@ checks = {
   'Bank RUP included in per-record delta allowlist': "const ARRAY_DELTAS=['rupBank'" in html,
   'Bank RUP cleared at cloud logout': 'penyedia:[],rupBank:[],paket:[]' in html,
   'Bank RUP scoped before operator pull': "const projected=member.role==='admin'?null:cloudScope.project(" in html and 'rupBank:copy(payload.rupBank.filter(' in scope,
-  'Scoped state is used for local reports/export only after projection': 'Object.assign(S,safePayload' in html and 'const safePayload=projected?projected.payload:data.payload;' in html and 'function csvExport' in html,
+  'Scoped state is used for local reports/export only after projection': 'Object.assign(S,safePayload' in html and 'const safePayload=projected?projected.payload:{...data.payload,rupBank:data.payload.rupBank??[]};' in html and 'function csvExport' in html,
 }
 failed = False
 for title, ok in checks.items():
