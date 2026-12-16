@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const s=fs.readFileSync(require('node:path').join(__dirname,'../frontend/refactor/js/05-cloud-sync.js'),'utf8');
+const part=(a,b)=>{const x=s.indexOf(a),y=s.indexOf(b,x);assert(x>=0&&y>x);return s.slice(x,y)};
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
+const nodes={scUrl:{},scKey:{},scOrg:{}};let writes=0;
+const env={URL,window:{location:{href:'https://satria.test/index.html?workspace='+B}},member:{id:'active'},orgId:A,clientConfigUrl:'https://example.test',clientConfigKey:'sb_publishable_example',CONFIG_KEY:'test',config:()=>({url:'https://example.test',key:'sb_publishable_example',org:A}),$id:x=>nodes[x],status(){},localStorage:{setItem(){writes++}}};
+env.readConfigFields=()=>({url:env.clientConfigUrl,key:env.clientConfigKey,org:nodes.scOrg.value});
+vm.createContext(env);vm.runInContext(part('  function requestedWorkspace(){','  function setButtons(){')+part('  function saveConfig(){','  /* SATRIA NEXT 3.0.59.20'),env);
+env.fillConfig();assert.equal(nodes.scOrg.value,A);assert.equal(writes,0);nodes.scOrg.value=B;assert.throws(()=>env.saveConfig(),/keluar/);assert.equal(writes,0);
+env.member=null;env.fillConfig();assert.equal(nodes.scOrg.value,B);assert.equal(writes,0);env.saveConfig();assert.equal(writes,1);assert.equal(env.orgId,B);
+env.window.location.href='https://satria.test/index.html?workspace=invalid';env.fillConfig();assert.equal(nodes.scOrg.value,A);
+console.log('PASS workspace link: no implicit write, active scope retained, explicit logged-out selection, invalid ID ignored');
