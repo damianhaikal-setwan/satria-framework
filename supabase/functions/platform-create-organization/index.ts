@@ -23,10 +23,10 @@ Deno.serve(async(request:Request)=>{
   let b;try{b=JSON.parse(raw)}catch{return response(400,{error:"JSON tidak valid"})};if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).some(x=>!["name","plan","expires_on","email","password"].includes(x)))return response(400,{error:"Format permintaan tidak valid"});
   const name=typeof b.name==="string"?b.name.trim():"",email=typeof b.email==="string"?b.email.trim().toLowerCase():"",password=typeof b.password==="string"?b.password:"",plan=b.plan,expires=b.expires_on;
   if(!name||name.length>160||email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||password.length>128||!plans.has(plan)||(expires!==null&&(typeof expires!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(expires)||!Number.isFinite(Date.parse(expires))||new Date(expires).toISOString().slice(0,10)!==expires)))return response(400,{error:"Periksa nama, email, kata sandi, lisensi, dan tanggal"});
-  const limit=await session.rpc("satria_platform_consume_provision_slot");if(limit.error)return response(403,{error:"MFA atau kontrol laju belum siap"});if(limit.data!==true)return response(429,{error:"Batas pembuatan organisasi tercapai"});
+  const limit=await session.rpc("satria_platform_consume_provision_slot");if(limit.error)return response(403,{error:"Akses platform atau kontrol laju belum siap"});if(limit.data!==true)return response(429,{error:"Batas pembuatan organisasi tercapai"});
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const created=await admin.auth.admin.createUser({email,password,email_confirm:true});if(created.error||!created.data.user)return response(409,{error:"Akun tidak dapat dibuat. Periksa email unik dan aturan Auth."});createdId=created.data.user.id;
-  // Caller-scoped RPC rechecks platform authorization and MFA; transaction creates organization, membership, license, audit together.
+  // Caller-scoped RPC rechecks platform authorization; transaction creates organization, membership, license, audit together.
   const provision=await session.rpc("satria_platform_provision",{p_name:name,p_admin:createdId,p_plan:plan,p_expires:expires});
   if(provision.error||typeof provision.data!=="string")return response(409,{error:"Akun Auth dibuat, tetapi organisasi belum terkonfirmasi. Muat ulang dan periksa organisasi sebelum mencoba lagi dengan UUID akun yang sudah ada.",auth_user_id:createdId});
   return response(200,{ok:true,organization_id:provision.data,auth_user_id:createdId});
