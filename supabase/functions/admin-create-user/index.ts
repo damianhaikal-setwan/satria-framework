@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-type NewRole = "admin" | "operator" | "ppkom";
+type NewRole = "admin" | "operator" | "ppkom" | "viewer";
 type CreateUserBody = {
   organization_id: string;
   email: string;
@@ -181,15 +181,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (initialPassword.length < MIN_PASSWORD_LENGTH || initialPassword.length > MAX_PASSWORD_LENGTH) {
     return response(request, 400, { error: `Password awal harus ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} karakter.`, request_id: requestId }, config.allowedOrigins);
   }
-  if (role !== "operator" && role !== "admin" && role !== "ppkom") {
-    return response(request, 400, { error: "Role harus admin, operator, atau PPKom.", request_id: requestId }, config.allowedOrigins);
+  if (role !== "operator" && role !== "admin" && role !== "ppkom" && role !== "viewer") {
+    return response(request, 400, { error: "Role harus admin, operator, PPKom, atau viewer.", request_id: requestId }, config.allowedOrigins);
   }
 
   // PPKom adalah profil akun terpisah, tetapi hak database tetap Operator + scope OPD/TA.
   // Metadata tipe akun hanya bisa ditulis melalui Supabase Auth admin API.
   const membershipRole = role === "ppkom" ? "operator" : role;
   let opdIds: string[] = [];
-  if (membershipRole === "operator" || membershipRole === "admin") {
+  if (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") {
     try {
       opdIds = normalizeOpdIds(body.opd_ids);
     } catch (error) {
@@ -204,7 +204,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   let yearIds: number[] = [];
-  if (membershipRole === "operator" || membershipRole === "admin") {
+  if (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") {
     try {
       yearIds = normalizeYears(body.year_ids);
     } catch (error) {
@@ -306,7 +306,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }, config.allowedOrigins);
   }
 
-  if (membershipRole === "operator" || membershipRole === "admin") {
+  if (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") {
     const { error: assignmentError } = await adminClient.rpc("satria_admin_set_membership_opds", {
       p_organization_id: organizationId,
       p_actor_user_id: actor.id,
@@ -338,7 +338,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
   }
 
-  if (membershipRole === "operator" || membershipRole === "admin") {
+  if (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") {
     const { error: yearAssignmentError } = await adminClient.rpc("satria_admin_set_membership_years", {
       p_organization_id: organizationId,
       p_actor_user_id: actor.id,
@@ -375,7 +375,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     actor_user_id: actor.id,
     target_user_id: createdUser.id,
     action: "user_created",
-    details: { role, membership_role: membershipRole, account_type: role === "ppkom" ? "ppkom" : "standard", email_confirmed: true, opd_ids: (membershipRole === "operator" || membershipRole === "admin") ? opdIds : [], year_ids: (membershipRole === "operator" || membershipRole === "admin") ? yearIds : [] },
+    details: { role, membership_role: membershipRole, account_type: role === "ppkom" ? "ppkom" : "standard", email_confirmed: true, opd_ids: (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") ? opdIds : [], year_ids: (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") ? yearIds : [] },
   });
   if (auditError) {
     console.error(JSON.stringify({ event: "audit_insert_failed", requestId, actorId: actor.id, organizationId, targetUserId: createdUser.id }));
@@ -388,8 +388,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     role,
     membership_role: membershipRole,
     account_type: role === "ppkom" ? "ppkom" : "standard",
-    opd_ids: (membershipRole === "operator" || membershipRole === "admin") ? opdIds : [],
-    year_ids: (membershipRole === "operator" || membershipRole === "admin") ? yearIds : [],
+    opd_ids: (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") ? opdIds : [],
+    year_ids: (membershipRole === "operator" || membershipRole === "admin" || membershipRole === "viewer") ? yearIds : [],
     email_confirmed: true,
     email_sent: false,
     audit_recorded: !auditError,

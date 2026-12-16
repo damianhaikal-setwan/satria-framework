@@ -115,17 +115,22 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   let organizationId = "";
   let targetUserId = "";
-  let opdIds: string[];
+  let opdIds: string[] = [];
+  let edit: Record<string, unknown> | null = null;
   try {
     const parsed: unknown = JSON.parse(rawBody);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("body must be an object");
     const candidate = parsed as Record<string, unknown>;
-    const allowedFields = new Set(["organization_id", "user_id", "opd_ids"]);
+    const allowedFields = new Set(["organization_id", "user_id", "opd_ids", "edit"]);
     if (Object.keys(candidate).some((key) => !allowedFields.has(key))) throw new Error("unexpected field");
     organizationId = typeof candidate.organization_id === "string" ? candidate.organization_id.trim() : "";
     targetUserId = typeof candidate.user_id === "string" ? candidate.user_id.trim() : "";
     if (!UUID_RE.test(organizationId) || !UUID_RE.test(targetUserId)) throw new Error("UUID tidak valid");
-    opdIds = normalizeOpdIds(candidate.opd_ids);
+    if (candidate.edit !== undefined) {
+      if (candidate.opd_ids !== undefined || !candidate.edit || typeof candidate.edit !== "object" || Array.isArray(candidate.edit)) throw new Error("Perubahan akun tidak valid.");
+      edit = candidate.edit as Record<string, unknown>;
+      if (Object.keys(edit).some(k => !["display_name","role","active","password"].includes(k)) || typeof edit.display_name !== "string" || !edit.display_name.trim() || edit.display_name.length > 120 || !["admin","operator","ppkom","viewer"].includes(String(edit.role)) || typeof edit.active !== "boolean" || (edit.password !== undefined && (typeof edit.password !== "string" || edit.password.length < 12 || edit.password.length > 128))) throw new Error("Data perubahan akun tidak valid.");
+    } else opdIds = normalizeOpdIds(candidate.opd_ids);
   } catch (error) {
     const message = error instanceof Error && error.message !== "unexpected field" && error.message !== "body must be an object"
       ? error.message
@@ -179,7 +184,29 @@ Deno.serve(async (request: Request): Promise<Response> => {
     console.error(JSON.stringify({ event: "target_membership_lookup_error", requestId, actorId: actor.id, organizationId, targetUserId }));
     return response(request, 500, { error: "Membership pengguna target tidak dapat diperiksa.", request_id: requestId }, config.allowedOrigins);
   }
-  if (!target || !["operator", "admin"].includes(target.role) || target.active !== true) {
+  const { data: protectedTarget, error: protectedError } = await adminClient.from("satria_platform_admins").select("user_id").eq("user_id", targetUserId).maybeSingle();
+  if (protectedError || protectedTarget || targetUserId === actor.id) return response(request, 403, { error: "Akun Super Admin dilindungi.", request_id: requestId }, config.allowedOrigins);
+  if (edit && target) {
+    // Auth metadata/password is global; do not modify accounts shared across organizations.
+    const { count: membershipCount, error: countError } = await adminClient.from("satria_memberships").select("user_id", { count: "exact", head: true }).eq("user_id", targetUserId);
+    if (countError || membershipCount !== 1) return response(request, 409, { error: "Akun lintas organisasi tidak dapat diedit melalui panel ini.", request_id: requestId }, config.allowedOrigins);
+    const [opds, years] = await Promise.all([
+      adminClient.from("satria_membership_opds").select("opd_id").eq("organization_id", organizationId).eq("user_id", targetUserId),
+      adminClient.from("satria_membership_years").select("fiscal_year").eq("organization_id", organizationId).eq("user_id", targetUserId),
+    ]);
+    if (opds.error || years.error || (edit.active && (!opds.data?.length || !years.data?.length)) || (edit.role === "ppkom" && opds.data?.length !== 1)) return response(request, 400, { error: "Periksa penugasan OPD dan TA; PPKom wajib tepat satu OPD.", request_id: requestId }, config.allowedOrigins);
+    const role = edit.role === "ppkom" ? "operator" : String(edit.role);
+    // Disable first when deactivating; never enable until Auth changes succeed.
+    const { error: membershipUpdateError } = await adminClient.from("satria_memberships").update({ role, active: false, display_name: String(edit.display_name).trim() }).eq("organization_id", organizationId).eq("user_id", targetUserId);
+    if (membershipUpdateError) return response(request, 500, { error: "Perubahan membership gagal.", request_id: requestId }, config.allowedOrigins);
+    const { error: authUpdateError } = await adminClient.auth.admin.updateUserById(targetUserId, { user_metadata: { full_name: String(edit.display_name).trim() }, app_metadata: { satria_account_type: edit.role === "ppkom" ? "ppkom" : "standard" }, ...(typeof edit.password === "string" ? { password: edit.password } : {}) });
+    if (authUpdateError) return response(request, 500, { error: "Perubahan Auth gagal; akun tetap nonaktif demi keamanan. Coba lagi.", request_id: requestId }, config.allowedOrigins);
+    const { error: activationError } = await adminClient.from("satria_memberships").update({ active: edit.active }).eq("organization_id", organizationId).eq("user_id", targetUserId);
+    if (activationError) return response(request, 500, { error: "Status akhir gagal disimpan; akun tetap nonaktif.", request_id: requestId }, config.allowedOrigins);
+    const { error: auditError } = await adminClient.from("satria_admin_audit_logs").insert({ organization_id: organizationId, actor_user_id: actor.id, target_user_id: targetUserId, action: "user_profile_updated", details: { role: edit.role, active: edit.active, password_changed: typeof edit.password === "string" } });
+    return response(request, 200, { ok: true, audit_recorded: !auditError, request_id: requestId }, config.allowedOrigins);
+  }
+  if (!target || !["operator", "admin", "viewer"].includes(target.role) || target.active !== true) {
     return response(request, 404, { error: "User operator aktif tidak ditemukan pada organisasi ini.", request_id: requestId }, config.allowedOrigins);
   }
 
