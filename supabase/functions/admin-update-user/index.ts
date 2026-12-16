@@ -163,6 +163,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return response(request, 403, { error: "Hanya admin aktif organisasi yang dapat mengubah assignment OPD.", request_id: requestId }, config.allowedOrigins);
   }
 
+  const { data: platformIdentity, error: platformIdentityError } = await adminClient
+    .from("satria_platform_admins").select("user_id").eq("user_id", actor.id).maybeSingle();
+  if (platformIdentityError || !platformIdentity) {
+    return response(request, 403, { error: "Hanya Super Admin dapat mengubah penugasan akun.", request_id: requestId }, config.allowedOrigins);
+  }
+
   const { data: target, error: targetError } = await adminClient
     .from("satria_memberships")
     .select("role,active")
@@ -173,7 +179,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     console.error(JSON.stringify({ event: "target_membership_lookup_error", requestId, actorId: actor.id, organizationId, targetUserId }));
     return response(request, 500, { error: "Membership pengguna target tidak dapat diperiksa.", request_id: requestId }, config.allowedOrigins);
   }
-  if (!target || target.role !== "operator" || target.active !== true) {
+  if (!target || !["operator", "admin"].includes(target.role) || target.active !== true) {
     return response(request, 404, { error: "User operator aktif tidak ditemukan pada organisasi ini.", request_id: requestId }, config.allowedOrigins);
   }
 
