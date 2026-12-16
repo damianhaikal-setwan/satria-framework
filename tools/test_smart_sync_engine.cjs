@@ -129,9 +129,9 @@ const name=(p,id)=>p.paket.find(r=>r.id===id)?.nama;
   delete remote.paket[0].tindakLanjut;remote.paket[0].arsip=true;
   assert.equal(delta.rebasePending(remote,delta.makePending(original,local)).conflicts.length,1);
   // Verify explicit logout uses local scope and refuses to discard pending work.
-  const logout=section('  async function signOut(){','  function downloadConfiguredHtml(){');
+  const logout=section('  let exitBusy=false;','  function downloadConfiguredHtml(){');
   assert(logout.includes("auth.signOut({scope:'local'})"));
-  const signoutTest=environment(serverFixture());signoutTest.edit('p1','unsaved');
+  const signoutTest=environment(serverFixture());signoutTest.edit('p1','unsaved');signoutTest.ctx.navigator.onLine=false;signoutTest.ctx.open=()=>{};
   vm.runInContext(logout+'\nthis.testSignOut=signOut;',signoutTest.ctx);
   await signoutTest.ctx.testSignOut();assert(signoutTest.ctx.S.dirty);await signoutTest.api.flush();assert(signoutTest.storage.has(signoutTest.api.key()));
   console.log('PASS 10 concurrent sessions (shared and personal identities), follow-up merge/conflict, pending logout guard');
