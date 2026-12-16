@@ -290,7 +290,7 @@
   });
 
   const roleName=r=>({admin:'Admin',operator:'Operator',viewer:'Viewer'}[r]||'Viewer');
-  const accountName=()=>member?.role==='operator'&&member?.account_type==='ppkom'?'PPKom':roleName(member?.role);
+  const accountName=()=>member?.membership_role==='admin'&&!member?.is_super_admin?'Admin OPD':member?.role==='admin'?'Super Admin':member?.role==='operator'&&member?.account_type==='ppkom'?'PPKom':roleName(member?.role);
   const config=()=>{let local={};try{local=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}')}catch(_){}const embedded=window.SATRIA_EMBEDDED_SUPABASE_CONFIG||{};return {url:local.url||embedded.url||'',key:local.key||embedded.key||'',org:local.org||embedded.org||''}};
   window.SATRIA_CLOUD_CONFIGURED=!!(config().url&&config().key&&config().org);
   // Link Control Center only suggests a workspace. Never replace an active session or its queue.
@@ -347,6 +347,17 @@
     if(!loginIsCurrent())return false;
     if(userErr||!user) throw new Error('Sesi belum masuk. Periksa email/kata sandi atau status akun Auth. Detail: '+(userErr?.message||'no user'));
     
+    // Only the server's registered platform identity may enter any workspace as Super Admin.
+    // Ordinary organization admins are treated as scoped editors, never as global admins.
+    const platformCheck=await client.rpc('satria_platform_is_admin');
+    if(!loginIsCurrent())return false;
+    if(platformCheck.error)throw new Error('Status Super Admin tidak dapat diverifikasi: '+platformCheck.error.message);
+    const isSuperAdmin=platformCheck.data===true;
+    if(isSuperAdmin){
+      const joined=await client.rpc('satria_platform_open_workspace',{p_org:orgId});
+      if(!loginIsCurrent())return false;
+      if(joined.error||joined.data!==true)throw new Error('Akses workspace Super Admin belum siap: '+(joined.error?.message||'Migrasi isolasi OPD belum terpasang'));
+    }
     const {data,error}=await client.from('satria_memberships').select('role,active').eq('organization_id',orgId).eq('user_id',user.id).maybeSingle();
     if(!loginIsCurrent())return false;
     if(error){
@@ -368,7 +379,7 @@
     cancelAutosaveTimer();stopRealtime();invalidateSession();
     clearCloudTrash();
     window.dispatchEvent(new Event('satria:cloud-session-reset'));
-    member={id:user.id,email:user.email||'Pengguna Supabase',role:membership.role,account_type:membership.role==='operator'&&user.app_metadata?.satria_account_type==='ppkom'?'ppkom':'standard',scope:null};
+    member={id:user.id,email:user.email||'Pengguna Supabase',role:membership.role==='admin'&&!isSuperAdmin?'operator':membership.role,membership_role:membership.role,is_super_admin:isSuperAdmin,account_type:membership.role==='operator'&&user.app_metadata?.satria_account_type==='ppkom'?'ppkom':'standard',scope:null};
     cloudStateReady=false;
     window.SATRIA_CLOUD_ROLE=member.role;
     window.SATRIA_CLOUD_MEMBER=member;
@@ -457,14 +468,14 @@
   $id('scPlatformRevoke')?.addEventListener('click',()=>void setPlatformWorkspaceAccess(false));
   function applyUserLock(){
     window.SATRIA_CLOUD_ROLE=member?.role||null;
-    const workspacePanel=$id('scPlatformWorkspace');if(workspacePanel)workspacePanel.hidden=member?.role!=='admin'||!cloudStateReady;
+    const workspacePanel=$id('scPlatformWorkspace');if(workspacePanel)workspacePanel.hidden=true; // Hak Super Admin langsung; tanpa workflow pemberian persetujuan.
     const auditPanel=$id('scPackageAudit');if(auditPanel)auditPanel.hidden=member?.role!=='admin';
     const u=$id('selUser');if(u){u.disabled=!!member;u.title=member?'Identitas ditentukan oleh Supabase Auth; pemilih lokal dinonaktifkan.':''}
     ['scUrl','scKey','scOrg'].forEach(id=>{const e=$id(id);if(e)e.disabled=!!member});
     const cloudCard=$id('satriaCloudUserCreateCard');if(cloudCard)cloudCard.style.display=member?'':'none';
     ['satriaLocalUserStats','satriaLocalUserCreateCard','satriaLocalUserTable'].forEach(id=>{const e=$id(id);if(e)e.style.display=member?'none':''});
-    const addBtn=$id('satriaOpenCreateUser');if(addBtn){addBtn.disabled=!member||member.role!=='admin';addBtn.title=member&&member.role==='admin'?'':'Hanya admin Supabase yang dapat membuat akun.'}
-    const importInput=$id('imp');if(importInput){importInput.disabled=!!(window.SATRIA_CLOUD_CONFIGURED&&member?.role!=='admin');importInput.title=importInput.disabled?'Impor snapshot/backup penuh hanya boleh dilakukan oleh admin terautentikasi.':'Impor backup JSON.'}
+    const addBtn=$id('satriaOpenCreateUser');if(addBtn){addBtn.disabled=!member||member.role!=='admin';addBtn.title=member&&member.role==='admin'?'':'Hanya Super Admin yang dapat membuat akun.'}
+    const importInput=$id('imp');if(importInput){importInput.disabled=!!(window.SATRIA_CLOUD_CONFIGURED&&member?.role!=='admin');importInput.title=importInput.disabled?'Impor snapshot/backup penuh hanya tersedia untuk Super Admin.':'Impor backup JSON.'}
     setButtons();
   }
   function friendlyError(e){
