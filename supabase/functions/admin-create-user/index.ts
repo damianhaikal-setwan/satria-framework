@@ -250,6 +250,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return response(request, 403, { error: "Hanya admin aktif pada organisasi ini yang dapat membuat pengguna.", request_id: requestId }, config.allowedOrigins);
   }
 
+  // Only platform administrators may provision another organization administrator.
+  if (role === "admin") {
+    const { data: platform, error: platformError } = await adminClient.from("satria_platform_admins").select("user_id").eq("user_id", actor.id).maybeSingle();
+    if (platformError || !platform) return response(request, 403, { error: "Hanya Super Admin dapat membuat Admin.", request_id: requestId }, config.allowedOrigins);
+  }
+
   const { data: withinLimit, error: rateLimitError } = await adminClient.rpc(
     "satria_consume_user_creation_rate_limit",
     { p_actor_user_id: actor.id, p_organization_id: organizationId },
