@@ -297,7 +297,7 @@
   function requestedWorkspace(){try{const id=new URL(window.location.href).searchParams.get('workspace');return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id||'')?id:null}catch(_){return null}}
   function fillConfig(){const c=config(); const a=$id('scUrl'), b=$id('scKey'), cc=$id('scOrg'); if(a) a.value=c.url||''; if(b) b.value=c.key||''; if(cc) cc.value=(!member&&requestedWorkspace())||c.org||''; }
   function setButtons(){const ok=!!(client&&member); const p=$id('scPull'), pu=$id('scPush'), so=$id('scSignOut'); if(p) p.disabled=!ok; if(pu) pu.disabled=!ok||member?.role==='viewer'||(!cloudStateReady&&!(member?.role==='admin'&&window.SATRIA_CLOUD_ADMIN_IMPORT_READY===true)); if(so) so.disabled=!ok; }
-  function open(){fillConfig(); if(!modal){ console.warn('Modal not found'); return; } modal.hidden=false;modal.setAttribute('aria-hidden','false'); const c=$id('scClose'); if(c) c.focus(); setButtons(); if(member)status('Terhubung sebagai '+member.email+' · role '+member.role+' · versi lokal '+version,'ok')}
+  function open(){fillConfig(); modal?.classList?.toggle("simple-login",!member&&!!(config().url&&config().key&&config().org)); if(!modal){ console.warn('Modal not found'); return; } modal.hidden=false;modal.setAttribute('aria-hidden','false'); const c=$id('scClose'); if(c) c.focus(); setButtons(); if(member)status('Terhubung sebagai '+member.email+' · role '+member.role+' · versi lokal '+version,'ok')}
   function close(){ if(modal){ modal.hidden=true; modal.setAttribute('aria-hidden','true'); } }
   function readConfigFields(){
     const url=$id('scUrl').value.trim(),key=$id('scKey').value.trim(),org=$id('scOrg').value.trim();
@@ -526,7 +526,7 @@
       if(event==='SIGNED_OUT'&&!explicitSignOut){
         setTimeout(async()=>{
           if(c!==client||!member)return;
-          const clearing=clearRecovery();
+          const clearing=Promise.resolve(); // retain account-scoped outbox on external logout
           const logoutEpoch=invalidateSession();
           await clearing;
           if(logoutEpoch!==sessionEpoch)return;
@@ -569,34 +569,52 @@
       const {error}=await client.auth.updateUser({password});if(error)throw error;
       $id('scNewPassword').value='';$id('scConfirmNewPassword').value='';$id('scRecoveryPanel').hidden=true;
       status('Kata sandi berhasil diperbarui. Memeriksa akses organisasi…','ok');
-      try{await loadMembership()}catch(e){status('Kata sandi berhasil diperbarui, tetapi akses organisasi belum aktif: '+friendlyError(e),'error')}
+      try{if(member||await chooseLoginWorkspace())await loadMembership()}catch(e){status('Kata sandi berhasil diperbarui, tetapi akses organisasi belum aktif: '+friendlyError(e),'error')}
     }catch(e){showError(e)}
   }
+  async function chooseLoginWorkspace(){
+    const {data,error}=await client.rpc('satria_login_context');if(error)throw error;
+    if(!data||!Array.isArray(data.workspaces))throw Error('Respons akses akun tidak valid.');
+    const wanted=requestedWorkspace();
+    if(data.platform===true&&!wanted){window.location.assign('./commercial.html');return false;}
+    const rows=data.workspaces;
+    const select=$id('scWorkspaceChoice');
+    if(!rows.length)throw Error('Akun belum memiliki workspace aktif.');
+    let selected=wanted?rows.find(r=>r.id===wanted):rows.length===1?rows[0]:rows.find(r=>r.id===select?.value);
+    if(!selected){if(wanted)throw Error('Workspace tidak diotorisasi.');if(!select)throw Error('Pilih workspace.');select.replaceChildren(new Option('Pilih organisasi',''),...rows.map(r=>new Option(r.name,r.id)));select.parentElement.hidden=false;status('Pilih organisasi lalu tekan Masuk ke SATRIA.');return false;}
+    $id('scOrg').value=selected.id;saveConfig();return true;
+  }
+  let loginBusy=false;
   async function connect(){
+    if(loginBusy)return;loginBusy=true;
     try{
       status('Memeriksa konfigurasi dan menghubungkan…');
-      await initClient(); bindRecoveryListener(client);
+      if(!member&&config().url&&config().key&&config().org){const cfg=config();orgId=cfg.org;ensureCloudClient(cfg.url,cfg.key);}else await initClient();
+      bindRecoveryListener(client);
       const rawEmail=$id('scEmail').value.trim();
       const email=rawEmail.toLowerCase().replace(/\s+/g,'');
       const password=$id('scPassword').value;
       // Update field jika ada normalisasi
       if(rawEmail!==email){ $id('scEmail').value=email; }
       if(email&&password){
+        if(member)throw Error("Keluar dari akun aktif setelah sinkronisasi sebelum masuk dengan akun lain.");
         if(!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Format email tidak valid. Contoh: admin@satria.go.id');
         if(password.length<6) throw new Error('Kata sandi minimal 6 karakter.');
         status('Menghubungkan ke '+ (client.supabaseUrl||'Supabase') +'...', '');
+        const existing=await client.auth.getSession();if(existing.error)throw existing.error;if(existing.data?.session&&existing.data.session.user?.email?.toLowerCase()!==email)throw Error('Sesi akun lain masih aktif. Selesaikan sinkronisasi dan keluar dari akun lama atau gunakan profil browser terpisah.');
+        const choice=$id('scWorkspaceChoice');if(choice){choice.replaceChildren();choice.parentElement.hidden=true;}
         const {error}=await client.auth.signInWithPassword({email,password});
         if(error) throw error;
         $id('scPassword').value='';
         status('Login berhasil! Memuat membership...','ok');
-        await loadMembership();
+        if(member||await chooseLoginWorkspace())await loadMembership();
       } else {
         const {data,error}=await client.auth.getSession();
         if(error) throw error;
-        if(data.session) await loadMembership();
+        if(data.session){if(member||await chooseLoginWorkspace())await loadMembership();}
         else status('Konfigurasi tersimpan. Masukkan email dan kata sandi akun Auth untuk masuk. Email akan dinormalisasi ke huruf kecil otomatis.')
       }
-    }catch(e){ showError(e); }
+    }catch(e){ showError(e); }finally{loginBusy=false;}
   }
   function currentPayload(){
     const o=JSON.parse(JSON.stringify(S));
@@ -1042,9 +1060,12 @@
   if(window.render){const originalRender=window.render;window.render=function(){originalRender();applyUserLock()}}
   // SATRIA 3.0.55: grant the media module a live authenticated client; never expose service_role.
   window.SATRIA_MEDIA_GET_ACCESS=()=>({client,member,orgId,cloudStateReady});
+  $id('scShowPassword')?.addEventListener('click',()=>{const p=$id('scPassword'),b=$id('scShowPassword');const show=p.type==='password';p.type=show?'text':'password';b.textContent=show?'Sembunyikan kata sandi':'Tampilkan kata sandi';b.setAttribute('aria-pressed',String(show));});
+  for(const id of ['scEmail','scPassword','scWorkspaceChoice'])$id(id)?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void connect();}});
   // Pemulihan sesi iPhone/Android/PWA. HARUS menggunakan storageKey yang sama
   // dengan signInWithPassword(), tidak menggunakan default dari Supabase.
   function restorePersistedSession(showLoginIfMissing=true){
+    if(loginBusy)return Promise.resolve(false);
     if(sessionRestorePromise)return sessionRestorePromise;
     sessionRestorePromise=(async()=>{
       const cfg=config();
@@ -1063,6 +1084,7 @@
           return false;
         }
         if(member&&cloudStateReady){close();return true;}
+        if(requestedWorkspace()&&requestedWorkspace()!==cfg.org){open();status("Workspace lain diminta. Gunakan profil browser terpisah atau keluar dari workspace lama setelah sinkronisasi.","error");return false;}
         await loadMembership(); // getUser + membership/RLS + pull; bukan sekadar percaya data localStorage.
         if(cloudStateReady){close();return true;}
         if(showLoginIfMissing){open();status('Sesi ditemukan, tetapi data organisasi belum dapat dimuat. Periksa koneksi lalu tekan Masuk ke SATRIA tanpa mengetik password.','error');}
