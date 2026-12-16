@@ -293,7 +293,9 @@
   const accountName=()=>member?.role==='operator'&&member?.account_type==='ppkom'?'PPKom':roleName(member?.role);
   const config=()=>{let local={};try{local=JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}')}catch(_){}const embedded=window.SATRIA_EMBEDDED_SUPABASE_CONFIG||{};return {url:local.url||embedded.url||'',key:local.key||embedded.key||'',org:local.org||embedded.org||''}};
   window.SATRIA_CLOUD_CONFIGURED=!!(config().url&&config().key&&config().org);
-  function fillConfig(){const c=config(); const a=$id('scUrl'), b=$id('scKey'), cc=$id('scOrg'); if(a) a.value=c.url||''; if(b) b.value=c.key||''; if(cc) cc.value=c.org||''; }
+  // Link Control Center only suggests a workspace. Never replace an active session or its queue.
+  function requestedWorkspace(){try{const id=new URL(window.location.href).searchParams.get('workspace');return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id||'')?id:null}catch(_){return null}}
+  function fillConfig(){const c=config(); const a=$id('scUrl'), b=$id('scKey'), cc=$id('scOrg'); if(a) a.value=c.url||''; if(b) b.value=c.key||''; if(cc) cc.value=(!member&&requestedWorkspace())||c.org||''; }
   function setButtons(){const ok=!!(client&&member); const p=$id('scPull'), pu=$id('scPush'), so=$id('scSignOut'); if(p) p.disabled=!ok; if(pu) pu.disabled=!ok||member?.role==='viewer'||(!cloudStateReady&&!(member?.role==='admin'&&window.SATRIA_CLOUD_ADMIN_IMPORT_READY===true)); if(so) so.disabled=!ok; }
   function open(){fillConfig(); if(!modal){ console.warn('Modal not found'); return; } modal.hidden=false;modal.setAttribute('aria-hidden','false'); const c=$id('scClose'); if(c) c.focus(); setButtons(); if(member)status('Terhubung sebagai '+member.email+' · role '+member.role+' · versi lokal '+version,'ok')}
   function close(){ if(modal){ modal.hidden=true; modal.setAttribute('aria-hidden','true'); } }
@@ -307,6 +309,7 @@
   }
   function saveConfig(){
     const cfg=readConfigFields();
+    if(member&&(cfg.org!==orgId||cfg.url!==clientConfigUrl||cfg.key!==clientConfigKey))throw new Error('Selesaikan sinkronisasi dan keluar sebelum mengganti konfigurasi workspace.');
     try{localStorage.setItem(CONFIG_KEY,JSON.stringify(cfg));}
     catch(e){throw new Error('Browser tidak mengizinkan penyimpanan konfigurasi. Buka file pada browser/profil yang sama atau gunakan Unduh HTML dengan konfigurasi. Detail: '+(e?.message||e));}
     orgId=cfg.org;status('Konfigurasi tersimpan di HP/browser ini. Sesi Supabase akan dipulihkan otomatis selama masih berlaku.','ok');
@@ -382,7 +385,9 @@
       const context=captureSession();await recoverPending();
       if(!sameSession(context))return false;
       startRealtime();
-      close(); // Login manual atau sesi tersimpan berhasil; jangan minta login ulang.
+      const wanted=requestedWorkspace();
+      if(wanted&&wanted!==orgId){open();status('Workspace lain diminta dari Control Center. Sesi ini masih pada organisasi lama. Selesaikan sinkronisasi, lalu Keluar sebelum masuk ke organisasi tujuan.','error');}
+      else {if(wanted){try{const link=new URL(window.location.href);link.searchParams.delete('workspace');window.history.replaceState(null,'',link.href)}catch(_){}}close();} // Never silently switch organization.
     }
     return member;
   }
