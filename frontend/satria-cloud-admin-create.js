@@ -57,11 +57,11 @@
 </style>
     <section class="satria-user-modal" role="dialog" aria-modal="true" aria-labelledby="satriaUserModalTitle">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div><h2 id="satriaUserModalTitle">Tambah akun Operator / PPKom</h2><p>Buat satu akun pribadi untuk setiap operator. Operator dengan OPD dan tahun yang sama bekerja pada data bersama. Jangan berbagi password.</p></div>
+        <div><h2 id="satriaUserModalTitle">Tambah akun Admin OPD / Operator / PPKom</h2><p>Buat akun per pengguna. Semua akun selain Super Admin hanya mengakses OPD dan tahun anggaran yang ditugaskan. Jangan berbagi password.</p></div>
         <button type="button" data-satria-user-close aria-label="Tutup modal">Tutup</button>
       </div>
       <div class="satria-user-note">
-        Email dummy harus berformat valid dan unik, tetapi tidak perlu menerima email. Tidak ada email konfirmasi yang dikirim. Password awal wajib disampaikan kepada operator melalui saluran terpisah yang aman; pemulihan lewat email tidak tersedia untuk alamat dummy.
+        Email dummy harus berformat valid dan unik, tetapi tidak perlu menerima email. Tidak ada email konfirmasi yang dikirim. Password awal wajib disampaikan kepada pengguna melalui saluran terpisah yang aman; pemulihan lewat email tidak tersedia untuk alamat dummy.
       </div>
       <form id="satriaCreateUserForm" autocomplete="off">
         <label for="satriaNewUserName">Nama pengguna / PPKom</label>
@@ -82,17 +82,17 @@
             <input id="satriaNewUserPasswordConfirm" name="password_confirm" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
             <button type="button" class="satria-password-toggle" data-satria-password-toggle="satriaNewUserPasswordConfirm" aria-pressed="false">Tampilkan</button>
           </div>
-          <p id="satriaPasswordHelp" class="satria-opd-help">Password tidak disimpan di browser. Sampaikan kepada operator melalui saluran terpisah yang aman.</p>
+          <p id="satriaPasswordHelp" class="satria-opd-help">Password tidak disimpan di browser. Sampaikan kepada pengguna melalui saluran terpisah yang aman.</p>
         </fieldset>
 
         <label for="satriaNewUserRole">Role</label>
         <select id="satriaNewUserRole" name="role" required>
           <option value="operator" selected>Operator</option>
           <option value="ppkom">PPKom (satu OPD + tahun anggaran tertentu)</option>
-          <option value="admin" disabled>Admin (dinonaktifkan oleh kebijakan server)</option>
+          <option value="admin">Admin OPD (tetap dibatasi OPD/TA)</option>
         </select>
 
-        <p class="satria-opd-help" id="satriaCreateRoleHelp">PPKom dapat melihat dan mengolah data paket/dokumen sesuai OPD dan TA yang ditetapkan. Pengelolaan akun dan pengaturan organisasi tetap hanya untuk Admin.</p>
+        <p class="satria-opd-help" id="satriaCreateRoleHelp">PPKom dapat melihat dan mengolah data paket/dokumen sesuai OPD dan TA yang ditetapkan. Pengelolaan akun dan pengaturan lintas OPD hanya untuk Super Admin.</p>
         <fieldset class="satria-opd-fieldset" id="satriaCreateUserOpdFieldset">
           <legend>OPD yang dapat diakses</legend>
           <div class="satria-opd-choices" id="satriaCreateUserOpdChoices"><p class="satria-opd-empty">Memuat katalog OPD organisasi…</p></div>
@@ -249,7 +249,7 @@
       return;
     }
     if (ctx.member.role !== 'admin') {
-      toast('Hanya admin organisasi yang dapat membuat akun.');
+      toast('Hanya Super Admin yang dapat membuat akun.');
       return;
     }
     form.reset();
@@ -331,7 +331,7 @@
       return;
     }
     if (!opdIds.length || opdIds.length > 100 || (role === 'ppkom' && opdIds.length !== 1)) {
-      setMessage(role === 'ppkom' ? 'Akun PPKom wajib memilih tepat satu OPD.' : 'Pilih minimal satu dan maksimal 100 OPD untuk Operator.', 'error');
+      setMessage(role === 'ppkom' ? 'Akun PPKom wajib memilih tepat satu OPD.' : 'Pilih minimal satu dan maksimal 100 OPD untuk pengguna ini.', 'error');
       root.querySelector('#satriaCreateUserOpdFieldset')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -371,7 +371,7 @@
       roleInput.value = 'operator';
       window.dispatchEvent(new CustomEvent('satria:user-created'));
       const auditWarning = data.audit_recorded === false ? ' Catatan audit gagal disimpan; periksa log Edge Function.' : '';
-      setMessage(`Akun ${role === 'ppkom' ? 'PPKom' : 'Operator'} berhasil dibuat. UID: ${data.user.id}. Scope OPD: ${opdIds.length}; tahun: ${yearIds.join(', ')}. Email ditandai terkonfirmasi dan tidak ada email yang dikirim. Sampaikan password awal secara aman kepada pengguna.${auditWarning}`, auditWarning ? 'error' : 'ok');
+      setMessage(`Akun ${role === 'ppkom' ? 'PPKom' : role === 'admin' ? 'Admin OPD' : 'Operator'} berhasil dibuat. UID: ${data.user.id}. Scope OPD: ${opdIds.length}; tahun: ${yearIds.join(', ')}. Email ditandai terkonfirmasi dan tidak ada email yang dikirim. Sampaikan password awal secara aman kepada pengguna.${auditWarning}`, auditWarning ? 'error' : 'ok');
     } catch (error) {
       const safeMessage = error instanceof Error ? error.message : 'Gagal membuat akun.';
       setMessage(safeMessage, 'error');

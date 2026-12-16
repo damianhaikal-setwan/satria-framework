@@ -61,7 +61,7 @@
       page = 1;
       setCatalog([]);
       byId('satriaAdminUsersRows')?.replaceChildren();
-      if (!authorized) setStatus('Daftar pengguna hanya tersedia bagi admin aktif organisasi.', '');
+      if (!authorized) setStatus('Daftar pengguna hanya tersedia bagi Super Admin.', '');
     }
     return authorized;
   }
@@ -126,11 +126,11 @@
       const row = document.createElement('tr');
       addCell(row, user.display_name || user.email || ('Pengguna ' + String(user.id || '').slice(0, 8)));
       addCell(row, user.email || '—');
-      addCell(row, user.account_type === 'ppkom' && user.role === 'operator' ? 'PPKom' : (({ admin: 'Admin', operator: 'Operator', viewer: 'Viewer' })[user.role] || user.role || '—'));
+      addCell(row, user.account_type === 'ppkom' && user.role === 'operator' ? 'PPKom' : (({ admin: user.is_super_admin ? 'Super Admin' : 'Admin OPD', operator: 'Operator', viewer: 'Viewer' })[user.role] || user.role || '—'));
 
       let opdLabel = '—';
-      if (user.role === 'admin') opdLabel = 'Semua OPD (akses admin)';
-      else if (user.role === 'operator') {
+      if (user.is_super_admin) opdLabel = 'Semua OPD (Super Admin)';
+      else if (user.role === 'operator' || user.role === 'admin') {
         const names = Array.isArray(user.opd_names) ? user.opd_names : [];
         const ids = Array.isArray(user.opd_ids) ? user.opd_ids : [];
         opdLabel = names.length ? names.join(', ') + (ids.length > names.length ? ` (+${ids.length - names.length} OPD nonaktif)` : '') : (ids.length ? 'OPD lama/nonaktif perlu diperiksa' : 'Belum ditetapkan');
@@ -139,14 +139,14 @@
       opdCell.style.minWidth = '190px';
       opdCell.style.maxWidth = '340px';
       const years = Array.isArray(user.year_ids) ? user.year_ids.map(Number).filter(Number.isInteger).sort((a,b) => a-b) : [];
-      opdCell.textContent = `${opdLabel}\nTA: ${years.length ? years.join(', ') : (user.role === 'admin' ? 'Semua tahun (admin)' : 'Belum ditetapkan')}`;
+      opdCell.textContent = `${opdLabel}\nTA: ${years.length ? years.join(', ') : (user.is_super_admin ? 'Semua tahun (Super Admin)' : 'Belum ditetapkan')}`;
       opdCell.style.whiteSpace = 'pre-line';
       opdCell.style.minWidth = '220px';
 
       addCell(row, user.active ? 'Aktif' : 'Nonaktif');
       addCell(row, dateLabel(user.membership_created_at));
       const actionCell = document.createElement('td');
-      if (user.role === 'operator' || user.role === 'viewer') {
+      if (!user.is_super_admin) {
         const opdButton = document.createElement('button');
         opdButton.type = 'button';
         opdButton.textContent = (Array.isArray(user.opd_ids) && user.opd_ids.length) ? 'Ubah OPD' : 'Atur OPD';
@@ -163,7 +163,7 @@
         yearButton.title = !user.active ? 'Akun nonaktif; aktifkan membership lebih dahulu.' : 'Atur tahun anggaran yang boleh diakses user ini.';
         actionCell.appendChild(yearButton);
       } else {
-        actionCell.textContent = 'Semua OPD/tahun';
+        actionCell.textContent = 'Super Admin · Semua OPD/tahun';
       }
       row.appendChild(actionCell);
       body.appendChild(row);
