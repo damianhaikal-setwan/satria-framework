@@ -1,5 +1,5 @@
 {
-  "file_count": 108,
+  "file_count": 110,
   "files": {
     "_headers": {
       "bytes": 33,
@@ -306,12 +306,20 @@
       "sha256": "93428278cc26eae3086f33f7752ded3369b5039792324caf74faf361d703a45d"
     },
     "frontend/satria-controller-recycle.js": {
-      "bytes": 8326,
-      "sha256": "8763ae5ff30a12891f9f5ee60735a48359fe37059f4168369477a12a9d52ca55"
+      "bytes": 6484,
+      "sha256": "2c95e7620c00bee042feed4dcf65d78a62ac606466dac2d881399989d4490153"
     },
     "frontend/satria-document-templates.js": {
       "bytes": 80809,
       "sha256": "1f04edac38aebfe84eb6c920906f28bd9436a9149d2a669d0500dc439fbffdfc"
+    },
+    "frontend/satria-guide.css": {
+      "bytes": 828,
+      "sha256": "01c2d707158557a2262f3fd33fa2ca367b733921fd286b671803048812ed03d5"
+    },
+    "frontend/satria-guide.js": {
+      "bytes": 8768,
+      "sha256": "0849d538dc214a803d4802cf9168eb19ccd6fcf4d15fb8875e94ec9a3c39d532"
     },
     "frontend/satria-hps-generator.css": {
       "bytes": 1210,
@@ -422,16 +430,16 @@
       "sha256": "544daedeb0c67770bb512042401b428fa4d85dede12cdad5de5e9421352ce139"
     },
     "index.html": {
-      "bytes": 26896,
-      "sha256": "57191d8694d5667afac0f96bd0813afb7cbacc8c7cdf7f30054e9d8b3a6be8dc"
+      "bytes": 27006,
+      "sha256": "2b26ab80d23e405f8d09e599d6d22be1b76415ce987c52797535a904e5b6cae9"
     },
     "manifest.json": {
       "bytes": 834,
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7863,
-      "sha256": "cd0057521f91dbde9daffc4199da0683515febb32aea32ea064cf4a61e6d56f4"
+      "bytes": 7935,
+      "sha256": "44f613f56e441231d092b7cae71931c12466e40f5a01369c222ba9fdacb0d5da"
     }
   }
 }
