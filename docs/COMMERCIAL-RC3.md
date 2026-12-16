@@ -1,0 +1,8 @@
+# RC3 — navigation patch and OPD isolation prerequisites
+Apply over RC2 only. No database migration is included. Deploy admin-create-user separately if using the new restriction on Admin creation; existing ALLOW_ADMIN_CREATION setting still applies. Test on staging first.
+
+The existing database treats role admin as organization-wide, not OPD-wide. Do not hand an existing Kabupaten-wide Admin account to an OPD. For independent OPD administrators, provision one organization per OPD via Control Center, with separate Admin membership, and grant the owner Super Admin workspace access through the existing authorized workflow. Operator assignments remain OPD/year-specific. Existing data is NOT moved by this patch. Existing shared organization requires a separately designed, tested data migration or a comprehensive scoped-admin RLS redesign; never simply change role or hide the OPD selector. Verify all RPCs, Storage, exports and user administration using two real test accounts before handing over credentials.
+
+Quick logout tries delta sync first; offline/conflict/in-flight work blocks navigation and preserves the pending queue. Control Center button is based on server login context, not an authorization boundary. Existing server checks remain. Control Center returns to regular application with the existing session. Cross-organization switching still requires the existing safety workflow. Do not use concurrent tabs with unsaved edits when logging out from Control Center; cross-tab pending-work coordination is not implemented by this patch.
+
+Tests: node tools/test_simple_login.cjs; node tools/test_smart_sync_engine.cjs; python tools/build_frontend.py --output /tmp/satria-build. Browser and real Supabase/Edge Function validation still required.
