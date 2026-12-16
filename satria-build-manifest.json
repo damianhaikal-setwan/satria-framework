@@ -278,8 +278,8 @@
       "sha256": "a5edbd07954f16aa607923534316800d85eb36ad9f0cd8146a1d7d02386f0ce6"
     },
     "frontend/satria-cloud-admin-create.js": {
-      "bytes": 20991,
-      "sha256": "56d47fd9c4faa9cb380b32710499d2eac258a0b8c521b759bfd2766c0b5aacdf"
+      "bytes": 22201,
+      "sha256": "31d1ab6e567a9cceabcaf59e72e9da92d8f419af0d75a1c4a315b5b33e709df6"
     },
     "frontend/satria-cloud-admin-roster.js": {
       "bytes": 55847,
@@ -430,8 +430,8 @@
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7850,
-      "sha256": "c2b283253e864e446c222f8c2cb0a6c67b7f7b5333a084e52c782188b675b1e3"
+      "bytes": 7865,
+      "sha256": "673e8e83a0fc8637920fb376a6307aaa5f5b25e29bb91e1a43d4888d59617228"
     }
   }
 }
