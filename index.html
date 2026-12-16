@@ -121,7 +121,7 @@
 <div id="satriaCloudModal" aria-hidden="true" hidden>
   <section class="sc-dialog" role="dialog" aria-modal="true" aria-labelledby="scTitle">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
-      <div><h2 id="scTitle">Koneksi Supabase</h2><div class="mut">Sinkronisasi delta otomatis dan Supabase Realtime untuk SATRIA Framework 3.0</div></div>
+      <div><h2 id="scTitle">SATRIA</h2><p class="simple-welcome">Selamat datang! Masuk untuk melanjutkan pekerjaanmu.</p><div class="mut">Sinkronisasi delta otomatis dan Supabase Realtime untuk SATRIA Framework 3.0</div></div>
       <button type="button" id="scClose" aria-label="Tutup">Tutup</button>
     </div>
     <div class="sc-note sc-warning"><b>Penting — kontrol scope baru:</b> Admin dapat membaca/mengganti snapshot organisasi penuh. Operator dan Viewer wajib memakai RPC server yang mengembalikan proyeksi allowlist berdasarkan assignment OPD dan tahun; akses langsung ke snapshot ditolak RLS. Operator hanya dapat menyimpan record dalam scope-nya. Terapkan semua migrasi keamanan dan deploy fungsi terkait sebelum mengandalkan pembatasan ini. JSON snapshot masih merupakan jembatan kompatibilitas; migrasi ke tabel bisnis terstruktur dengan RLS per record tetap menjadi sasaran arsitektur jangka panjang.</div>
@@ -129,11 +129,12 @@
       <label>Supabase Project URL<input id="scUrl" type="url" placeholder="https://project-ref.supabase.co" autocomplete="url"></label>
       <label>Publishable / anon key<input id="scKey" type="password" placeholder="sb_publishable_… atau anon key" autocomplete="off"></label>
       <label>Organization UUID<input id="scOrg" type="text" placeholder="UUID organisasi"></label>
-      <label>Email akun Supabase<input id="scEmail" type="email" autocomplete="username"></label>
-      <label>Kata sandi Supabase<input id="scPassword" type="password" autocomplete="current-password"></label>
+      <label id="scEmailLabel">Email<input id="scEmail" type="email" autocomplete="username"></label>
+      <label id="scPasswordLabel">Kata sandi<input id="scPassword" type="password" autocomplete="current-password"><button id="scShowPassword" type="button" aria-pressed="false">Tampilkan kata sandi</button></label>
       <div class="sc-note" style="margin:18px 0 0">Unduh salinan HTML berkonfigurasi agar URL, anon key, dan UUID tertanam di file. Siapa pun yang menerima file dapat melihat publishable/anon key; akses data tetap wajib dibatasi RLS. Jangan pernah memasukkan `service_role` atau secret key.</div>
     </div>
     <div class="sc-note" id="satriaPersistentLoginNotice"><b>Ingat login di perangkat ini:</b> SATRIA akan memulihkan sesi Supabase secara otomatis setelah Anda masuk sekali. Kata sandi tidak disimpan. Jika memilih <b>Keluar</b>, akun dicabut, atau data situs dihapus, Anda perlu login kembali. Aplikasi dari ikon Layar Utama iPhone memiliki penyimpanan terpisah dari Safari.</div>
+    <label id="scWorkspaceLabel" hidden>Pilih organisasi<select id="scWorkspaceChoice"></select></label>
     <div class="sc-actions">
       <button type="button" id="scEmbedConfig">Unduh HTML dengan konfigurasi</button>
       <button type="button" id="scSaveConfig">Simpan konfigurasi</button>

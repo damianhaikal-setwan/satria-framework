@@ -10,8 +10,8 @@
       "sha256": "6036983e5fc00f0169c9e939b1816ed771eee00e27f2fcc517b819041460b9ef"
     },
     "commercial.html": {
-      "bytes": 6797,
-      "sha256": "d71afbc9bad94e721e2769735a4f18114ed6ea5b88b86841666173f94b9cc9e7"
+      "bytes": 5787,
+      "sha256": "70371139f65f90fabf5e86e10e53c48309f44259afdcf72e32010f317b554347"
     },
     "frontend/pbj2026-policy.js": {
       "bytes": 7445,
@@ -42,8 +42,8 @@
       "sha256": "dd23a929731b37117dc33b667427b381504b03f4f7f840e21d30647edc4a78b8"
     },
     "frontend/refactor/css/04-cloud-bridge.css": {
-      "bytes": 22342,
-      "sha256": "ed7ae23a316e9a1e1c925b73a3d63a23802fab32afa4501712d49729a456901f"
+      "bytes": 23425,
+      "sha256": "95b6779b57b6832c5e5488a449ba89748d6a28e9efc882f7347e45724a4846f5"
     },
     "frontend/refactor/css/05-shell-mobile.css": {
       "bytes": 8242,
@@ -142,8 +142,8 @@
       "sha256": "7a24a4b4413dce694c842011022c56484e8deb88be18393d66b2182b3a27276a"
     },
     "frontend/refactor/js/05-cloud-sync.js": {
-      "bytes": 78375,
-      "sha256": "f9823228efa7ec1a5669d176e7f723a5a9965f3a86859220a60a70ce1af30785"
+      "bytes": 81108,
+      "sha256": "4aec1e9f99d8f9514d5f14ed6ea26af742756941904379b953c4e600a2c2f6d5"
     },
     "frontend/refactor/js/06-pwa-startup.js": {
       "bytes": 2953,
@@ -370,8 +370,8 @@
       "sha256": "09a8cfabe642c17a66bd76d23dc4e640965c1d1f3a014e1a19749f17bfe49617"
     },
     "frontend/satria-platform.js": {
-      "bytes": 13440,
-      "sha256": "2cd80d84f02a3365fbcbf82e03f7cc19d7a1b362ad3b80b3bd335c3440956ba5"
+      "bytes": 11495,
+      "sha256": "218dbee3b012d133fc02658553a55bdf2bbde89f7c9b9dbae781637beaa7f36c"
     },
     "frontend/satria-pp-ecosystem.css": {
       "bytes": 4559,
@@ -422,8 +422,8 @@
       "sha256": "544daedeb0c67770bb512042401b428fa4d85dede12cdad5de5e9421352ce139"
     },
     "index.html": {
-      "bytes": 26470,
-      "sha256": "0a219cc04998306b9a8518ae4fd2ae6e71e1b591b4da197128bcffa597a2f407"
+      "bytes": 26755,
+      "sha256": "9ae1ecc791f53c7f18f72a81dd6d5f0f0032db9c6cc3088e0fa547964883f48b"
     },
     "manifest.json": {
       "bytes": 834,
@@ -431,7 +431,7 @@
     },
     "sw.js": {
       "bytes": 7812,
-      "sha256": "3d8dbacf149b9e4621b529c7ef55b57efbe6f0c6b018d5603c40f528c7264ea4"
+      "sha256": "10dfb6933691b92a6fda076e577fc756c8d0a5cb03c541fe59354ea4ad85c25a"
     }
   }
 }
