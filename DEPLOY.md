@@ -1,3 +1,9 @@
+# Pembaruan keamanan 16 Desember 2026 — Isolasi OPD hanya Super Admin
+
+**Wajib baca sebelum deploy:** [docs/ISOLASI-OPD-SUPER-ADMIN-20261216.md](docs/ISOLASI-OPD-SUPER-ADMIN-20261216.md). Pembaruan ini **memerlukan** migrasi SQL `20261216000200_satria_strict_opd_isolation.sql`, deploy ulang tiga Edge Functions admin, dan frontend terbaru. Jangan hanya unggah tampilan tanpa memasang perubahan keamanan server. Uji staging dan backup data terlebih dahulu. Admin OPD lama harus diberi assignment OPD dan tahun oleh Super Admin.
+
+---
+
 # Pembaruan SATRIA NEXT 3.0.59.53 — PBJ 2026
 
 **Dokumen rilis aktif:** [docs/RILIS-PBJ-2026-3.0.59.53.md](docs/RILIS-PBJ-2026-3.0.59.53.md).

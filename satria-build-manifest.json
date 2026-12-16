@@ -142,8 +142,8 @@
       "sha256": "7a24a4b4413dce694c842011022c56484e8deb88be18393d66b2182b3a27276a"
     },
     "frontend/refactor/js/05-cloud-sync.js": {
-      "bytes": 82372,
-      "sha256": "1667fe5732461cce3fd04af565c3f325d0359d2adde70c802ad6627773e0b83e"
+      "bytes": 83390,
+      "sha256": "2b2cd1b850102a9b9724b59842596d20fb9f269ffa59417576d21f2ce3b5979c"
     },
     "frontend/refactor/js/06-pwa-startup.js": {
       "bytes": 2953,
@@ -278,12 +278,12 @@
       "sha256": "a5edbd07954f16aa607923534316800d85eb36ad9f0cd8146a1d7d02386f0ce6"
     },
     "frontend/satria-cloud-admin-create.js": {
-      "bytes": 21138,
-      "sha256": "5ee8bb3434f739b9cd5c9eb5da8097d3beeb16f035e3b00e4338c63b66e58c4e"
+      "bytes": 21160,
+      "sha256": "e79fddd4a1596fabd1c8fbe79a0869ab90e4dcdb15940ec155194fbb0fcb9ed9"
     },
     "frontend/satria-cloud-admin-roster.js": {
-      "bytes": 51030,
-      "sha256": "9ef255b7766b144164d190bd9b165598ec73bcb95903da492a3677feb929c712"
+      "bytes": 51073,
+      "sha256": "0fd56b94d3b594d13fe11cac6cadc5e6e64bad2f7eed1c332a1863d472754347"
     },
     "frontend/satria-cloud-delta.js": {
       "bytes": 8791,
@@ -430,8 +430,8 @@
       "sha256": "96c428d3361ba50405c3e94d7ffc4016519326eda1d5a230374b67b288f85cfd"
     },
     "sw.js": {
-      "bytes": 7812,
-      "sha256": "579c81274f0311615fcc22b41195d57e80ecfe53b91db47c8c278a399e4e8ce4"
+      "bytes": 7833,
+      "sha256": "1b4669265c98c184e441eec297bb4439c4c1567dba10df041986ee4d82360f5a"
     }
   }
 }
