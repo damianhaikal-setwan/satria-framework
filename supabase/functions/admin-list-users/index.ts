@@ -220,6 +220,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return errorResponse(request, 403, "Hanya admin aktif pada organisasi ini yang dapat melihat daftar pengguna.", requestId, config.allowedOrigins);
   }
 
+  const { data: platformIdentity, error: platformIdentityError } = await adminClient
+    .from("satria_platform_admins").select("user_id").eq("user_id", actor.id).maybeSingle();
+  if (platformIdentityError || !platformIdentity) {
+    return errorResponse(request, 403, "Hanya Super Admin dapat mengelola pengguna dan master OPD.", requestId, config.allowedOrigins);
+  }
+
   // Explicitly sync only the OPD master from the authenticated admin's current Data Master.
   // All other snapshot fields remain untouched; optimistic version check prevents overwriting a newer cloud state.
   let catalogSyncCount = 0;
@@ -429,10 +435,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   try {
     const membershipRows = (memberships ?? []) as MembershipRow[];
+    const superAdminIds = new Set<string>();
     const assignmentByUser = new Map<string, string[]>();
     const yearByUser = new Map<string, number[]>();
     if (membershipRows.length) {
       const userIds = membershipRows.map((row) => row.user_id);
+      const { data: platformRows, error: platformRowsError } = await adminClient
+        .from("satria_platform_admins").select("user_id").in("user_id", userIds);
+      if (platformRowsError) throw new Error("Super Admin roster could not be loaded");
+      for (const row of platformRows ?? []) superAdminIds.add(row.user_id);
       const [assignmentResult, yearResult] = await Promise.all([
         adminClient.from("satria_membership_opds").select("user_id,opd_id")
           .eq("organization_id", organizationId).in("user_id", userIds),
@@ -464,6 +475,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         email,
         display_name: cleanDisplayName(user.user_metadata?.full_name, fallbackName),
         role: row.role,
+        is_super_admin: superAdminIds.has(user.id),
         account_type: row.role === "operator" && user.app_metadata?.satria_account_type === "ppkom" ? "ppkom" : "standard",
         active: row.active,
         membership_created_at: row.created_at,
