@@ -184,22 +184,19 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (role !== "operator" && role !== "admin" && role !== "ppkom") {
     return response(request, 400, { error: "Role harus admin, operator, atau PPKom.", request_id: requestId }, config.allowedOrigins);
   }
-  if (role === "admin" && Deno.env.get("ALLOW_ADMIN_CREATION") !== "true") {
-    return response(request, 403, { error: "Pembuatan admin baru belum diaktifkan.", request_id: requestId }, config.allowedOrigins);
-  }
 
   // PPKom adalah profil akun terpisah, tetapi hak database tetap Operator + scope OPD/TA.
   // Metadata tipe akun hanya bisa ditulis melalui Supabase Auth admin API.
   const membershipRole = role === "ppkom" ? "operator" : role;
   let opdIds: string[] = [];
-  if (membershipRole === "operator") {
+  if (membershipRole === "operator" || membershipRole === "admin") {
     try {
       opdIds = normalizeOpdIds(body.opd_ids);
     } catch (error) {
       return response(request, 400, { error: error instanceof Error ? error.message : "Penetapan OPD tidak valid.", request_id: requestId }, config.allowedOrigins);
     }
   } else if (body.opd_ids !== undefined && (!Array.isArray(body.opd_ids) || body.opd_ids.length > 0)) {
-    return response(request, 400, { error: "Admin memiliki akses organisasi; assignment OPD tidak perlu dikirim.", request_id: requestId }, config.allowedOrigins);
+    return response(request, 400, { error: "Penugasan OPD diperlukan untuk semua akun non-Super Admin.", request_id: requestId }, config.allowedOrigins);
   }
 
   if (role === "ppkom" && opdIds.length !== 1) {
@@ -207,14 +204,14 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   let yearIds: number[] = [];
-  if (membershipRole === "operator") {
+  if (membershipRole === "operator" || membershipRole === "admin") {
     try {
       yearIds = normalizeYears(body.year_ids);
     } catch (error) {
       return response(request, 400, { error: error instanceof Error ? error.message : "Penetapan tahun tidak valid.", request_id: requestId }, config.allowedOrigins);
     }
   } else if (body.year_ids !== undefined && (!Array.isArray(body.year_ids) || body.year_ids.length > 0)) {
-    return response(request, 400, { error: "Admin memiliki akses seluruh tahun; assignment tahun tidak perlu dikirim.", request_id: requestId }, config.allowedOrigins);
+    return response(request, 400, { error: "Penugasan tahun diperlukan untuk semua akun non-Super Admin.", request_id: requestId }, config.allowedOrigins);
   }
 
   const authorization = request.headers.get("Authorization") ?? "";
@@ -250,11 +247,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return response(request, 403, { error: "Hanya admin aktif pada organisasi ini yang dapat membuat pengguna.", request_id: requestId }, config.allowedOrigins);
   }
 
-  // Only platform administrators may provision another organization administrator.
-  if (role === "admin") {
-    const { data: platform, error: platformError } = await adminClient.from("satria_platform_admins").select("user_id").eq("user_id", actor.id).maybeSingle();
-    if (platformError || !platform) return response(request, 403, { error: "Hanya Super Admin dapat membuat Admin.", request_id: requestId }, config.allowedOrigins);
+  // Global account management belongs to registered Super Admin only.
+  // Never trust a claimed client role or mutable user metadata.
+  const { data: platformIdentity, error: platformIdentityError } = await adminClient
+    .from("satria_platform_admins").select("user_id").eq("user_id", actor.id).maybeSingle();
+  if (platformIdentityError || !platformIdentity) {
+    return response(request, 403, { error: "Hanya Super Admin dapat mengelola akun lintas OPD.", request_id: requestId }, config.allowedOrigins);
   }
+
+  // Super Admin was verified above for every role, including Admin OPD.
 
   const { data: withinLimit, error: rateLimitError } = await adminClient.rpc(
     "satria_consume_user_creation_rate_limit",
@@ -305,7 +306,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }, config.allowedOrigins);
   }
 
-  if (membershipRole === "operator") {
+  if (membershipRole === "operator" || membershipRole === "admin") {
     const { error: assignmentError } = await adminClient.rpc("satria_admin_set_membership_opds", {
       p_organization_id: organizationId,
       p_actor_user_id: actor.id,
@@ -337,7 +338,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
   }
 
-  if (membershipRole === "operator") {
+  if (membershipRole === "operator" || membershipRole === "admin") {
     const { error: yearAssignmentError } = await adminClient.rpc("satria_admin_set_membership_years", {
       p_organization_id: organizationId,
       p_actor_user_id: actor.id,
@@ -374,7 +375,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     actor_user_id: actor.id,
     target_user_id: createdUser.id,
     action: "user_created",
-    details: { role, membership_role: membershipRole, account_type: role === "ppkom" ? "ppkom" : "standard", email_confirmed: true, opd_ids: membershipRole === "operator" ? opdIds : [], year_ids: membershipRole === "operator" ? yearIds : [] },
+    details: { role, membership_role: membershipRole, account_type: role === "ppkom" ? "ppkom" : "standard", email_confirmed: true, opd_ids: (membershipRole === "operator" || membershipRole === "admin") ? opdIds : [], year_ids: (membershipRole === "operator" || membershipRole === "admin") ? yearIds : [] },
   });
   if (auditError) {
     console.error(JSON.stringify({ event: "audit_insert_failed", requestId, actorId: actor.id, organizationId, targetUserId: createdUser.id }));
@@ -387,8 +388,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     role,
     membership_role: membershipRole,
     account_type: role === "ppkom" ? "ppkom" : "standard",
-    opd_ids: membershipRole === "operator" ? opdIds : [],
-    year_ids: membershipRole === "operator" ? yearIds : [],
+    opd_ids: (membershipRole === "operator" || membershipRole === "admin") ? opdIds : [],
+    year_ids: (membershipRole === "operator" || membershipRole === "admin") ? yearIds : [],
     email_confirmed: true,
     email_sent: false,
     audit_recorded: !auditError,
