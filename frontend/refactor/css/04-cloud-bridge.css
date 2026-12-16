@@ -264,3 +264,9 @@ main{overflow-anchor:none}
   .doc-virtual-viewport{max-height:50vh}
 }
 
+
+/* RC2: simple entry, technical controls remain available after login. */
+.simple-welcome,#scWorkspaceLabel{display:none} #satriaCloudModal.simple-login .simple-welcome,#satriaCloudModal.simple-login #scWorkspaceLabel:not([hidden]){display:block}
+#satriaCloudModal.simple-login .sc-dialog{max-width:440px;padding:28px;border-radius:24px}
+#satriaCloudModal.simple-login .sc-dialog>.sc-note,#satriaCloudModal.simple-login .sc-dialog>h3,#satriaCloudModal.simple-login .sc-dialog>p.mut,#satriaCloudModal.simple-login .sc-dialog>div:first-child .mut,#satriaCloudModal.simple-login .sc-grid> :not(#scEmailLabel):not(#scPasswordLabel),#satriaCloudModal.simple-login .sc-actions>button:not(#scConnect):not(#scResetPassword){display:none}
+#satriaCloudModal.simple-login .sc-grid{display:grid;grid-template-columns:1fr;gap:14px} #satriaCloudModal.simple-login #scConnect{width:100%;padding:14px} #satriaCloudModal.simple-login #scResetPassword{margin:auto} #satriaCloudModal.simple-login #scTitle{font-size:32px;color:#5145cd} #satriaCloudModal.simple-login #scStatus{overflow-wrap:anywhere}
