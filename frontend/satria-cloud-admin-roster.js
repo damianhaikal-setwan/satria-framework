@@ -80,17 +80,16 @@
     busy = false;
     editingUser = null;
     editingYearUser = null;
+    assignmentBusy = false; yearAssignmentBusy = false;
+    for(const id of ["satriaEditUserOpdModal","satriaEditUserYearModal"]) byId(id)?.remove();
     opds = [];
     byId('satriaAdminUsersRows')?.replaceChildren();
     byId('satriaCloudUserStats')?.replaceChildren();
     const card=byId('satriaCloudUserListCard');
     if(card)card.style.display='none';
-    for(const id of ['satriaEditUserOpdModal','satriaEditUserYearModal','satriaCreateUserModal']){
+    for(const id of ['satriaEditUserOpdModal','satriaEditUserYearModal']){
       const modal=byId(id);if(modal)modal.hidden=true;
     }
-    const createForm=byId('satriaCreateUserForm');if(createForm)createForm.reset();
-    const pass=byId('satriaNewUserPassword'),confirm=byId('satriaNewUserPasswordConfirm');
-    if(pass)pass.value='';if(confirm)confirm.value='';
     window.dispatchEvent(new CustomEvent('satria:opds-loaded',{detail:{opds:[]}}));
     setStatus('Daftar pengguna dikosongkan karena sesi berubah.','');
   }
@@ -447,7 +446,12 @@
     if (!updateVisibility()) return null;
     const requestedOrg = ctx.orgId;
     const requestedEpoch = sessionEpoch;
-    if (busy && loadingPromise) return loadingPromise;
+    if (busy && loadingPromise) {
+      if (!force) return loadingPromise;
+      await loadingPromise;
+      if (requestedEpoch !== sessionEpoch || requestedOrg !== ctx.orgId) return null;
+      return loadUsers(true);
+    }
 
     const isFresh = cachedPayload && lastFetchedOrg === requestedOrg && (Date.now() - lastFetchedAt) < 30_000;
     if (!force && isFresh) {
@@ -514,16 +518,17 @@
       } catch (error) {
         if(requestedEpoch !== sessionEpoch)return null;
         const safeMessage = error instanceof Error ? error.message : 'Daftar pengguna tidak dapat dimuat.';
-        setCatalog([]);
-        renderRows([]);
-        byId('satriaCloudUserStats')?.replaceChildren();
+        // A transient refresh failure must not erase the last verified catalog.
+        if (!cachedPayload) {setCatalog([]);byId('satriaCloudUserStats')?.replaceChildren();}
+        else {renderStats(cachedPayload);}
+        renderRows(cachedPayload?.users || []);
         setStatus(`${safeMessage} Pastikan migrasi 20261024053100_satria_catalog_and_assignment_repair.sql telah diterapkan dan akun admin aktif.`, 'error');
         return null;
       } finally {
         if (requestedEpoch !== sessionEpoch) return;
         busy = false;
         loadingPromise = null;
-        if (refreshButton) refreshButton.disabled = false;
+        const currentRefresh=byId('satriaAdminUsersRefresh');if(currentRefresh)currentRefresh.disabled=false;
         renderPagination(cachedPayload || { total: 0, page_size: PAGE_SIZE });
       }
     })();
@@ -655,6 +660,7 @@
     saveButton.disabled = true;
     saveButton.textContent = 'Menyimpan…';
     assignmentMessage('Memvalidasi dan menyimpan assignment OPD…');
+    const epoch=sessionEpoch;
     try {
       const requestedOrg = ctx.orgId;
       // New RPC binds the actor to auth.uid() and performs replacement + audit atomically.
@@ -663,6 +669,7 @@
         p_target_user_id: editingUser.id,
         p_opd_ids: opdIds,
       });
+      if(epoch!==sessionEpoch)return;
       if (rpcError) {
         const message = await readableError(rpcError, 'Assignment OPD gagal disimpan.');
         if (/function .*satria_admin_assign_my_membership_opds.*not found|could not find the function|PGRST202|42883/i.test(message + ' ' + String(rpcError.code || ''))) {
@@ -674,12 +681,15 @@
       if (requestedOrg !== ctx.orgId || !isAuthorizedInUi()) throw new Error('Organisasi atau sesi berubah selama proses penyimpanan. Muat ulang daftar.');
       assignmentMessage(`Assignment tersimpan: ${Number(savedCount)} OPD.`, 'ok');
       await loadUsers(true);
+      if(epoch!==sessionEpoch)return;
       assignmentBusy = false;
       setStatus('Assignment OPD operator berhasil diperbarui dan dicatat dalam audit trail.', 'ok');
       closeAssignmentModal();
     } catch (error) {
+      if(epoch!==sessionEpoch)return;
       assignmentMessage(error instanceof Error ? error.message : 'Assignment OPD gagal disimpan.', 'error');
     } finally {
+      if(epoch!==sessionEpoch)return;
       assignmentBusy = false;
       if (saveButton) {
         saveButton.disabled = false;
@@ -836,11 +846,13 @@
     const saveButton = byId('satriaEditUserYearSave');
     yearAssignmentBusy = true; saveButton.disabled = true; saveButton.textContent = 'Menyimpan…';
     yearAssignmentMessage('Memvalidasi dan menyimpan assignment tahun…');
+    const epoch=sessionEpoch;
     try {
       const requestedOrg = ctx.orgId;
       const { data: savedCount, error } = await ctx.client.rpc('satria_admin_assign_my_membership_years', {
         p_organization_id: requestedOrg, p_target_user_id: editingYearUser.id, p_years: years,
       });
+      if(epoch!==sessionEpoch)return;
       if (error) {
         const message = await readableError(error, 'Assignment tahun gagal disimpan.');
         if (/satria_admin_assign_my_membership_years.*not found|could not find the function|PGRST202|42883/i.test(message + ' ' + String(error.code || ''))) {
@@ -852,12 +864,15 @@
       if (requestedOrg !== ctx.orgId || !isAuthorizedInUi()) throw new Error('Organisasi atau sesi berubah selama proses penyimpanan. Muat ulang daftar.');
       yearAssignmentMessage(`Assignment tahun tersimpan: ${years.join(', ')}.`, 'ok');
       await loadUsers(true);
+      if(epoch!==sessionEpoch)return;
       setStatus('Assignment tahun berhasil diperbarui dan dicatat dalam audit trail.', 'ok');
       yearAssignmentBusy = false;
       closeYearAssignmentModal();
     } catch (error) {
+      if(epoch!==sessionEpoch)return;
       yearAssignmentMessage(error instanceof Error ? error.message : 'Assignment tahun gagal disimpan.', 'error');
     } finally {
+      if(epoch!==sessionEpoch)return;
       yearAssignmentBusy = false;
       if (saveButton) { saveButton.disabled = false; saveButton.textContent = 'Simpan tahun'; }
     }
@@ -870,7 +885,7 @@
     dialog.innerHTML=`<form><h2>Edit pengguna</h2><p data-email></p><label>Nama lengkap<input name="display_name" required maxlength="120"></label><label>Role<select name="role"><option value="admin">Admin OPD</option><option value="ppkom">PPKom</option><option value="operator">Operator</option><option value="viewer">Viewer</option></select></label><label>Status<select name="active"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></label><label>Kata sandi baru (opsional)<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><p class="mut">Kosongkan kata sandi jika tidak diubah. Perubahan role tetap mengikuti penugasan OPD dan TA.</p><p role="status" data-message></p><div class="row"><button type="button" data-close>Batal</button><button type="submit">Simpan perubahan</button></div></form>`;
     document.body.append(dialog);const form=dialog.querySelector('form'), fields=form.elements;
     dialog.querySelector('[data-email]').textContent=user.email;fields.display_name.value=user.display_name||user.email;fields.role.value=user.account_type==='ppkom'?'ppkom':user.role;fields.active.value=String(user.active);
-    dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());
+    dialog.addEventListener('cancel',event=>event.preventDefault());dialog.querySelector('[data-close]').onclick=()=>{if(!form.querySelector('[type=submit]').disabled)dialog.close();};dialog.addEventListener('close',()=>dialog.remove());
     const epoch=sessionEpoch,org=ctx.orgId,client=ctx.client;
     form.addEventListener('submit',async event=>{event.preventDefault();if(!isAuthorizedInUi()||epoch!==sessionEpoch||org!==ctx.orgId)return;const submit=form.querySelector('[type=submit]'),msg=form.querySelector('[data-message]');if(submit.disabled)return;submit.disabled=true;const edit={display_name:fields.display_name.value.trim(),role:fields.role.value,active:fields.active.value==='true'};if(fields.password.value)edit.password=fields.password.value;fields.password.value='';try{const {data,error}=await client.functions.invoke('admin-update-user',{body:{organization_id:org,user_id:user.id,edit}});if(epoch!==sessionEpoch||org!==ctx.orgId)return;if(error)throw Error(await readableError(error));if(!data?.ok)throw Error('Respons server tidak valid.');dialog.close();await loadUsers(true);if(data.audit_recorded===false)setStatus('Perubahan tersimpan, tetapi audit gagal dicatat.','error');}catch(e){msg.textContent=e.message||'Perubahan gagal.';void loadUsers(true);}finally{submit.disabled=false;}});
     dialog.showModal();

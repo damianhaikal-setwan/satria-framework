@@ -17,14 +17,15 @@
 (() => {
   if (document.getElementById('satriaCreateUserModal')) return;
 
-  const root = document.createElement('div');
+  const root = document.createElement('dialog');
   root.id = 'satriaCreateUserModal';
   root.hidden = true;
   root.innerHTML = `
     <style>
-      #satriaCreateUserModal{position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.64);display:grid;place-items:center;padding:18px}
-      #satriaCreateUserModal[hidden]{display:none}
-      .satria-user-modal{width:min(720px,100%);max-height:92vh;overflow:auto;background:#fff;border:1px solid #dbe3ea;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:22px;color:#17212b;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+      #satriaCreateUserModal{position:fixed;inset:0;z-index:10020;background:transparent;border:0;margin:auto;width:min(760px,100%);max-width:100%;max-height:100%;box-sizing:border-box;display:grid;place-items:center;padding:12px;overflow:auto}
+      #satriaCreateUserModal[hidden],#satriaCreateUserModal:not([open]){display:none}
+      #satriaCreateUserModal::backdrop{background:rgba(15,23,42,.64)}
+      .satria-user-modal{box-sizing:border-box;width:100%;max-height:90dvh;overflow:auto;background:#fff;border:1px solid #dbe3ea;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:22px;color:#17212b;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
       .satria-user-modal h2{font-size:20px;margin:0 0 4px}.satria-user-modal p{margin:6px 0 14px;color:#52616f}
       .satria-user-modal label{display:block;font-weight:650;margin:12px 0 5px}
       .satria-user-modal input,.satria-user-modal select{width:100%;box-sizing:border-box;border:1px solid #cbd5df;border-radius:9px;padding:10px 11px;font:inherit;background:#fff;color:#17212b}
@@ -57,14 +58,14 @@
 </style>
     <section class="satria-user-modal" role="dialog" aria-modal="true" aria-labelledby="satriaUserModalTitle">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-        <div><h2 id="satriaUserModalTitle">Tambah akun Admin OPD / Operator / PPKom</h2><p>Buat akun per pengguna. Semua akun selain Super Admin hanya mengakses OPD dan tahun anggaran yang ditugaskan. Jangan berbagi password.</p></div>
+        <div><h2 id="satriaUserModalTitle">Tambah Pengguna</h2><p>Buat akun per pengguna. Semua akun selain Super Admin hanya mengakses OPD dan tahun anggaran yang ditugaskan. Jangan berbagi password.</p></div>
         <button type="button" data-satria-user-close aria-label="Tutup modal">Tutup</button>
       </div>
       <div class="satria-user-note">
         Email dummy harus berformat valid dan unik, tetapi tidak perlu menerima email. Tidak ada email konfirmasi yang dikirim. Password awal wajib disampaikan kepada pengguna melalui saluran terpisah yang aman; pemulihan lewat email tidak tersedia untuk alamat dummy.
       </div>
       <form id="satriaCreateUserForm" autocomplete="off">
-        <label for="satriaNewUserName">Nama pengguna / PPKom</label>
+        <label for="satriaNewUserName">Nama pengguna</label>
         <input id="satriaNewUserName" name="display_name" type="text" minlength="2" maxlength="100" required autocomplete="off">
 
         <label for="satriaNewUserEmail">Email / username login</label>
@@ -82,7 +83,7 @@
             <input id="satriaNewUserPasswordConfirm" name="password_confirm" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
             <button type="button" class="satria-password-toggle" data-satria-password-toggle="satriaNewUserPasswordConfirm" aria-pressed="false">Tampilkan</button>
           </div>
-          <p id="satriaPasswordHelp" class="satria-opd-help">Password tidak disimpan di browser. Sampaikan kepada pengguna melalui saluran terpisah yang aman.</p>
+          <p id="satriaPasswordHelp" class="satria-opd-help">Password hanya berada di memori formulir selama pengisian. Sampaikan kepada pengguna melalui saluran terpisah yang aman.</p>
         </fieldset>
 
         <label for="satriaNewUserRole">Role</label>
@@ -110,6 +111,7 @@
         <div id="satriaCreateUserMessage" class="satria-user-msg" role="status" aria-live="polite"></div>
         <div class="satria-user-actions">
           <button type="button" data-satria-user-close>Batal</button>
+          <button type="button" id="satriaCreateAnother" hidden>Tambah pengguna lagi</button>
           <button id="satriaCreateUserSubmit" class="primary" type="submit">Buat akun</button>
         </div>
       </form>
@@ -142,6 +144,29 @@
   let opener = null;
   let submissionEpoch = 0;
   let openedContext = null;
+  let completed = false;
+  let selectedOpdMemory = new Set();
+  let selectedYearMemory = new Set();
+  let yearsInitialized = false;
+  function setBusy(value) {
+    busy = value;
+    form.querySelectorAll('input,select,button').forEach(el => { el.disabled = value; });
+    root.querySelectorAll('[data-satria-user-close]').forEach(el => { el.disabled = value; });
+    submit.disabled = value || completed;
+    root.querySelector('#satriaCreateAnother').hidden = !completed;
+    if (completed) form.querySelectorAll('input,select').forEach(el=>el.disabled=true);
+    submit.textContent = value ? 'Membuat akun…' : completed ? 'Akun berhasil dibuat' : 'Buat akun';
+  }
+  function resetDraft() {
+    form.reset(); clearPasswords(); selectedOpdMemory.clear(); selectedYearMemory.clear(); yearsInitialized = false; completed = false;
+    roleInput.value = 'operator';
+    opdChoices.replaceChildren(); yearChoices.replaceChildren();
+  }
+  root.addEventListener('cancel', event => event.preventDefault());
+  root.querySelector('#satriaCreateAnother').addEventListener('click',()=>{if(busy)return;resetDraft();setBusy(false);renderCreateOpdOptions(window.SATRIA_ADMIN_USERS?.getOpds?.()||availableOpds);renderCreateYearOptions(Array.isArray(S?.tahun)?S.tahun:[],[Number(S?.ui?.tahun)]);setMessage('');nameInput.focus();});
+  opdChoices.addEventListener('change', () => { selectedOpdMemory = new Set(selectedCreateOpds()); });
+  roleInput.addEventListener('change', () => { selectedOpdMemory = new Set(selectedCreateOpds()); });
+  yearChoices.addEventListener('change', () => { selectedYearMemory = new Set(selectedCreateYears()); });
 
   root.querySelectorAll('[data-satria-password-toggle]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -162,10 +187,12 @@
   function clearPasswords() {
     password.value = '';
     passwordConfirm.value = '';
+    for (const input of [password,passwordConfirm]) input.type='password';
+    root.querySelectorAll('[data-satria-password-toggle]').forEach(b=>{b.textContent='Tampilkan';b.setAttribute('aria-pressed','false');});
   }
 
   function renderCreateOpdOptions(items) {
-    const selectedBeforeRefresh = new Set(Array.from(opdChoices.querySelectorAll('input[name="satria_create_opd_ids"]:checked')).map((input) => input.value));
+    const selectedBeforeRefresh = selectedOpdMemory;
     availableOpds = Array.isArray(items) ? items.filter((item) => item && typeof item.id === 'string' && item.id && typeof item.name === 'string' && item.name) : [];
     opdChoices.replaceChildren();
     if (!availableOpds.length) {
@@ -190,6 +217,7 @@
       input.name = 'satria_create_opd_ids';
       input.value = opd.id;
       input.checked = selectedBeforeRefresh.has(opd.id);
+      input.disabled = busy;
       input.setAttribute('aria-label', `Izinkan akses ke ${opd.name}`);
       const text = document.createElement('span');
       text.textContent = opd.name + (opd.code ? ` (${opd.code})` : '');
@@ -203,7 +231,7 @@
   }
 
   function renderCreateYearOptions(years, defaults = []) {
-    const selectedBeforeRefresh = new Set(Array.from(yearChoices.querySelectorAll('input[name="satria_create_year_ids"]:checked')).map((input) => Number(input.value)));
+    
     const source = Array.isArray(years) ? years : [];
     availableYears = [...new Set(source.map(Number).filter((year) => Number.isInteger(year) && year >= 2000 && year <= 2200))].sort((a,b) => a-b);
     yearChoices.replaceChildren();
@@ -214,7 +242,8 @@
       yearChoices.appendChild(empty);
       return;
     }
-    const selected = selectedBeforeRefresh.size ? selectedBeforeRefresh : new Set(defaults.map(Number));
+    if (!yearsInitialized) { selectedYearMemory = new Set(defaults.map(Number)); yearsInitialized = true; }
+    const selected = selectedYearMemory;
     for (const year of availableYears) {
       const label = document.createElement('label');
       label.className = 'satria-opd-choice';
@@ -223,6 +252,7 @@
       input.name = 'satria_create_year_ids';
       input.value = String(year);
       input.checked = selected.has(year);
+      input.disabled = busy;
       input.setAttribute('aria-label', `Izinkan akses Tahun Anggaran ${year}`);
       const text = document.createElement('span');
       text.textContent = `Tahun Anggaran ${year}`;
@@ -236,17 +266,17 @@
   }
 
   window.addEventListener('satria:opds-loaded', (event) => {
-    renderCreateOpdOptions(event.detail?.opds || []);
+    if (!root.hidden && openedContext && ctx.member?.id === openedContext.id && ctx.orgId === openedContext.org && !completed) renderCreateOpdOptions(event.detail?.opds || []);
   });
 
   function closeModal() {
     if (busy) return;
-    root.hidden = true;
+    root.close(); root.hidden = true;
     openedContext = null;
-    form.reset();
-    clearPasswords();
+    resetDraft(); setBusy(false);
     setMessage('');
-    if (opener?.isConnected) opener.focus();
+    const focusTarget=opener?.isConnected?opener:document.getElementById('satriaOpenCreateUser');
+    focusTarget?.focus();
   }
 
   function openModal() {
@@ -260,15 +290,13 @@
     }
     if (!root.hidden || busy) return;
     openedContext = { id: ctx.member.id, org: ctx.orgId };
-    form.reset();
-    clearPasswords();
-    roleInput.value = 'operator';
+    resetDraft(); setBusy(false);
     setMessage('');
     renderCreateOpdOptions(window.SATRIA_ADMIN_USERS?.getOpds?.() || availableOpds);
     const yearSource = Array.isArray(S?.tahun) ? S.tahun : [];
     const currentYear = Number(S?.ui?.tahun);
     renderCreateYearOptions(yearSource, [yearSource.includes(currentYear) ? currentYear : yearSource[0]].filter(Number.isFinite));
-    root.hidden = false;
+    root.hidden = false; root.showModal();
     window.dispatchEvent(new CustomEvent('satria:load-opd-catalog'));
     nameInput.focus();
   }
@@ -310,18 +338,14 @@
   window.addEventListener('satria:cloud-session-reset', () => {
     submissionEpoch++;
     openedContext = null;
-    root.hidden = true;
-    form.reset();
-    clearPasswords();
-    busy = false;
-    submit.disabled = false;
-    submit.textContent = 'Buat akun';
+    root.close(); root.hidden = true;
+    resetDraft(); setBusy(false); availableOpds=[]; availableYears=[];
     setMessage('');
   });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || completed) return;
     if (!ctx.client || !ctx.member || ctx.member.is_super_admin !== true || !ctx.orgId) {
       setMessage('Sesi admin Supabase tidak aktif. Masuk kembali sebagai admin.', 'error');
       return;
@@ -329,6 +353,7 @@
 
     const email = emailInput.value.trim().toLowerCase();
     const displayName = nameInput.value.trim();
+    if(displayName.length<2){setMessage('Nama pengguna minimal dua karakter.','error');nameInput.focus();return;}
     const role = roleInput.value;
     const initialPassword = password.value;
     const confirmPassword = passwordConfirm.value;
@@ -364,9 +389,7 @@
     const session = openedContext;
     const current = () => epoch === submissionEpoch && session && ctx.member?.id === session.id && ctx.orgId === session.org && ctx.member?.is_super_admin === true;
     if (!current()) return;
-    busy = true;
-    submit.disabled = true;
-    submit.textContent = 'Membuat akun…';
+    setBusy(true);
     setMessage('Memverifikasi sesi admin dan membuat akun…');
 
     try {
@@ -391,22 +414,18 @@
       if (error) throw new Error(await readableFunctionError(error));
       if (!data?.ok || !data?.user?.id) throw new Error('Respons admin-create-user tidak sesuai versi SATRIA terbaru. Deploy ulang Edge Function admin-create-user dari paket ini, lalu coba kembali.');
 
-      form.reset();
+      completed = true;
       clearPasswords();
-      roleInput.value = 'operator';
       window.dispatchEvent(new CustomEvent('satria:user-created'));
       const auditWarning = data.audit_recorded === false ? ' Catatan audit gagal disimpan; periksa log Edge Function.' : '';
       setMessage(`Akun ${role === 'ppkom' ? 'PPKom' : role === 'admin' ? 'Admin OPD' : role === 'viewer' ? 'Viewer' : 'Operator'} berhasil dibuat. UID: ${data.user.id}. Scope OPD: ${opdIds.length}; tahun: ${yearIds.join(', ')}. Email ditandai terkonfirmasi dan tidak ada email yang dikirim. Sampaikan password awal secara aman kepada pengguna.${auditWarning}`, auditWarning ? 'error' : 'ok');
     } catch (error) {
       if (!current()) return;
       const safeMessage = error instanceof Error ? error.message : 'Gagal membuat akun.';
-      setMessage(safeMessage, 'error');
+      setMessage(safeMessage + ' Jika koneksi terputus, periksa daftar pengguna sebelum mencoba kembali.', 'error');
     } finally {
       if (!current()) return;
-      clearPasswords();
-      busy = false;
-      submit.disabled = false;
-      submit.textContent = 'Buat akun';
+      setBusy(false);
     }
   });
 })();
