@@ -40,7 +40,7 @@
   }
 
   function isAuthorizedInUi() {
-    return !!(ctx.client && ctx.member && ctx.member.role === 'admin' && ctx.orgId);
+    return !!(ctx.client && ctx.member && ctx.member.is_super_admin === true && ctx.orgId);
   }
 
   function setCatalog(items) {
@@ -54,6 +54,7 @@
     const authorized = isAuthorizedInUi();
     const organizationChanged = !!(lastFetchedOrg && ctx.orgId && lastFetchedOrg !== ctx.orgId);
     card.style.display = authorized ? '' : 'none';
+    const stats=byId('satriaCloudUserStats'); if(stats){stats.style.display=authorized?'':'none';if(!authorized||organizationChanged)stats.replaceChildren();}
     if (!authorized || organizationChanged) {
       cachedPayload = null;
       lastFetchedAt = 0;
@@ -70,6 +71,7 @@
   // Never preserve an old roster after an admin signs out or another account signs in.
   function clearAccountSession(){
     sessionEpoch += 1;
+    byId('satriaAccountEditor')?.remove();
     page = 1;
     cachedPayload = null;
     lastFetchedAt = 0;
@@ -80,6 +82,7 @@
     editingYearUser = null;
     opds = [];
     byId('satriaAdminUsersRows')?.replaceChildren();
+    byId('satriaCloudUserStats')?.replaceChildren();
     const card=byId('satriaCloudUserListCard');
     if(card)card.style.display='none';
     for(const id of ['satriaEditUserOpdModal','satriaEditUserYearModal','satriaCreateUserModal']){
@@ -146,7 +149,7 @@
       addCell(row, user.active ? 'Aktif' : 'Nonaktif');
       addCell(row, dateLabel(user.membership_created_at));
       const actionCell = document.createElement('td');
-      if (!user.is_super_admin) {
+      if (user.is_super_admin === false) {
         const opdButton = document.createElement('button');
         opdButton.type = 'button';
         opdButton.textContent = (Array.isArray(user.opd_ids) && user.opd_ids.length) ? 'Ubah OPD' : 'Atur OPD';
@@ -162,14 +165,25 @@
         yearButton.style.marginTop = '5px';
         yearButton.title = !user.active ? 'Akun nonaktif; aktifkan membership lebih dahulu.' : 'Atur tahun anggaran yang boleh diakses user ini.';
         actionCell.appendChild(yearButton);
+        const editButton=document.createElement('button');editButton.type='button';editButton.textContent='Edit akun';editButton.dataset.satriaEditAccount=user.id;actionCell.appendChild(editButton);
       } else {
-        actionCell.textContent = 'Super Admin · Semua OPD/tahun';
+        actionCell.textContent = user.is_super_admin ? 'Super Admin · Semua OPD/tahun' : 'Identitas belum terverifikasi';
       }
       row.appendChild(actionCell);
       body.appendChild(row);
     }
   }
 
+  function renderStats(payload) {
+    const el=byId('satriaCloudUserStats'); if(!el)return;
+    el.replaceChildren();
+    const users=payload.users||[];
+    const verified=users.every(u=>typeof u.is_super_admin==='boolean' && typeof u.account_type==='string');
+    const active=users.filter(u=>u.active);
+    const suffix=Number(payload.total)>users.length?' (halaman ini)':'';
+    const counts=[['Total pengguna organisasi',payload.total],['Super Admin',active.filter(u=>u.is_super_admin).length],['Admin OPD',active.filter(u=>!u.is_super_admin&&u.role==='admin').length],['PPKom',active.filter(u=>u.role==='operator'&&u.account_type==='ppkom').length],['Operator',active.filter(u=>u.role==='operator'&&u.account_type!=='ppkom').length],['Viewer',active.filter(u=>u.role==='viewer').length]];
+    counts.forEach(([label,value],i)=>{const card=document.createElement('div');card.className='card kpi';const title=document.createElement('span');title.textContent=label+(i?' aktif'+suffix:'');const number=document.createElement('b');number.textContent=i&&!verified?'—':String(value??'—');card.append(title,number);el.append(card);});
+  }
   function renderPagination(payload) {
     const total = Number(payload.total) || 0;
     const pageSize = Number(payload.page_size) || PAGE_SIZE;
@@ -439,6 +453,7 @@
     if (!force && isFresh) {
       setCatalog(cachedPayload.opds || []);
       renderRows(cachedPayload.users || []);
+      renderStats(cachedPayload);
       renderPagination(cachedPayload);
       setStatus('Daftar diperbarui ' + dateLabel(lastFetchedAt), 'ok');
       return cachedPayload;
@@ -483,6 +498,7 @@
         lastFetchedOrg = requestedOrg;
         setCatalog(payload.opds);
         renderRows(payload.users);
+        renderStats(payload);
         renderPagination(payload);
         const catalogNote = payload.catalog_note || '';
         const profileNote = payload.profile_note || '';
@@ -500,6 +516,7 @@
         const safeMessage = error instanceof Error ? error.message : 'Daftar pengguna tidak dapat dimuat.';
         setCatalog([]);
         renderRows([]);
+        byId('satriaCloudUserStats')?.replaceChildren();
         setStatus(`${safeMessage} Pastikan migrasi 20261024053100_satria_catalog_and_assignment_repair.sql telah diterapkan dan akun admin aktif.`, 'error');
         return null;
       } finally {
@@ -571,7 +588,7 @@
   }
 
   function openAssignmentModal(user) {
-    if (!user || !['operator', 'viewer'].includes(user.role) || !user.active) return;
+    if (!user || !['admin', 'operator', 'viewer'].includes(user.role) || user.is_super_admin || !user.active) return;
     if (!isAuthorizedInUi()) {
       setStatus('Sesi admin aktif diperlukan untuk mengubah assignment OPD.', 'error');
       return;
@@ -771,7 +788,7 @@
   }
 
   function openYearAssignmentModal(user) {
-    if (!user || !['operator','viewer'].includes(user.role) || !user.active) return;
+    if (!user || !['admin','operator','viewer'].includes(user.role) || user.is_super_admin || !user.active) return;
     if (!isAuthorizedInUi()) {
       setStatus('Sesi admin aktif diperlukan untuk mengubah assignment tahun.', 'error');
       return;
@@ -846,9 +863,24 @@
     }
   }
 
+  function openAccountEditor(user) {
+    if(!isAuthorizedInUi()||!user||user.is_super_admin!==false)return;
+    byId('satriaAccountEditor')?.remove();
+    const dialog=document.createElement('dialog');dialog.id='satriaAccountEditor';dialog.className='satria-user-modal';
+    dialog.innerHTML=`<form><h2>Edit pengguna</h2><p data-email></p><label>Nama lengkap<input name="display_name" required maxlength="120"></label><label>Role<select name="role"><option value="admin">Admin OPD</option><option value="ppkom">PPKom</option><option value="operator">Operator</option><option value="viewer">Viewer</option></select></label><label>Status<select name="active"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></label><label>Kata sandi baru (opsional)<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128"></label><p class="mut">Kosongkan kata sandi jika tidak diubah. Perubahan role tetap mengikuti penugasan OPD dan TA.</p><p role="status" data-message></p><div class="row"><button type="button" data-close>Batal</button><button type="submit">Simpan perubahan</button></div></form>`;
+    document.body.append(dialog);const form=dialog.querySelector('form'), fields=form.elements;
+    dialog.querySelector('[data-email]').textContent=user.email;fields.display_name.value=user.display_name||user.email;fields.role.value=user.account_type==='ppkom'?'ppkom':user.role;fields.active.value=String(user.active);
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());
+    const epoch=sessionEpoch,org=ctx.orgId,client=ctx.client;
+    form.addEventListener('submit',async event=>{event.preventDefault();if(!isAuthorizedInUi()||epoch!==sessionEpoch||org!==ctx.orgId)return;const submit=form.querySelector('[type=submit]'),msg=form.querySelector('[data-message]');if(submit.disabled)return;submit.disabled=true;const edit={display_name:fields.display_name.value.trim(),role:fields.role.value,active:fields.active.value==='true'};if(fields.password.value)edit.password=fields.password.value;fields.password.value='';try{const {data,error}=await client.functions.invoke('admin-update-user',{body:{organization_id:org,user_id:user.id,edit}});if(epoch!==sessionEpoch||org!==ctx.orgId)return;if(error)throw Error(await readableError(error));if(!data?.ok)throw Error('Respons server tidak valid.');dialog.close();await loadUsers(true);if(data.audit_recorded===false)setStatus('Perubahan tersimpan, tetapi audit gagal dicatat.','error');}catch(e){msg.textContent=e.message||'Perubahan gagal.';void loadUsers(true);}finally{submit.disabled=false;}});
+    dialog.showModal();
+  }
+
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const accountButton=target.closest('[data-satria-edit-account]');
+    if(accountButton){event.preventDefault();openAccountEditor(cachedPayload?.users?.find(u=>u.id===accountButton.dataset.satriaEditAccount));return;}
     if (target.closest('#satriaAdminUsersRefresh')) {
       event.preventDefault();
       void loadUsers(true);

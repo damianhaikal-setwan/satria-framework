@@ -89,6 +89,7 @@
         <select id="satriaNewUserRole" name="role" required>
           <option value="operator" selected>Operator</option>
           <option value="ppkom">PPKom (satu OPD + tahun anggaran tertentu)</option>
+          <option value="viewer">Viewer (baca saja)</option>
           <option value="admin">Admin OPD (tetap dibatasi OPD/TA)</option>
         </select>
 
@@ -96,7 +97,7 @@
         <fieldset class="satria-opd-fieldset" id="satriaCreateUserOpdFieldset">
           <legend>OPD yang dapat diakses</legend>
           <div class="satria-opd-choices" id="satriaCreateUserOpdChoices"><p class="satria-opd-empty">Memuat katalog OPD organisasi…</p></div>
-          <p class="satria-opd-help">PPKom wajib memilih tepat satu OPD (misalnya Bapperida atau Disporapar). Operator dapat memilih 1–100 OPD. Katalog berasal dari Supabase.</p>
+          <p class="satria-opd-help">PPKom wajib memilih tepat satu OPD (misalnya Bapperida atau Disporapar). Akun lainnya dapat memilih 1–100 OPD sesuai penugasan. Katalog berasal dari Supabase.</p>
         </fieldset>
 
         <fieldset class="satria-opd-fieldset" id="satriaCreateUserYearFieldset">
@@ -105,7 +106,7 @@
           <p class="satria-opd-help">Pilih minimal satu tahun. Akses data paket ditentukan oleh kombinasi OPD dan tahun, bukan hanya filter tampilan.</p>
         </fieldset>
 
-        <label class="satria-user-check"><input id="satriaPasswordShareConfirm" type="checkbox" required><span>Saya akan menyampaikan password awal secara terpisah dan aman, lalu meminta operator menggantinya setelah login.</span></label>
+        <p class="satria-opd-help">Sampaikan kata sandi awal melalui saluran aman dan minta pengguna menggantinya setelah login.</p>
         <div id="satriaCreateUserMessage" class="satria-user-msg" role="status" aria-live="polite"></div>
         <div class="satria-user-actions">
           <button type="button" data-satria-user-close>Batal</button>
@@ -248,7 +249,7 @@
       toast('Masuk ke Supabase terlebih dahulu.');
       return;
     }
-    if (ctx.member.role !== 'admin') {
+    if (ctx.member.is_super_admin !== true) {
       toast('Hanya Super Admin yang dapat membuat akun.');
       return;
     }
@@ -299,7 +300,7 @@
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
-    if (!ctx.client || !ctx.member || ctx.member.role !== 'admin' || !ctx.orgId) {
+    if (!ctx.client || !ctx.member || ctx.member.is_super_admin !== true || !ctx.orgId) {
       setMessage('Sesi admin Supabase tidak aktif. Masuk kembali sebagai admin.', 'error');
       return;
     }
@@ -317,10 +318,6 @@
     if (initialPassword !== confirmPassword) {
       setMessage('Password dan pengulangannya tidak sama.', 'error');
       passwordConfirm.focus();
-      return;
-    }
-    if (!document.querySelector('#satriaPasswordShareConfirm').checked) {
-      setMessage('Konfirmasi penyampaian password awal secara aman terlebih dahulu.', 'error');
       return;
     }
     const opdIds = selectedCreateOpds();
@@ -371,7 +368,7 @@
       roleInput.value = 'operator';
       window.dispatchEvent(new CustomEvent('satria:user-created'));
       const auditWarning = data.audit_recorded === false ? ' Catatan audit gagal disimpan; periksa log Edge Function.' : '';
-      setMessage(`Akun ${role === 'ppkom' ? 'PPKom' : role === 'admin' ? 'Admin OPD' : 'Operator'} berhasil dibuat. UID: ${data.user.id}. Scope OPD: ${opdIds.length}; tahun: ${yearIds.join(', ')}. Email ditandai terkonfirmasi dan tidak ada email yang dikirim. Sampaikan password awal secara aman kepada pengguna.${auditWarning}`, auditWarning ? 'error' : 'ok');
+      setMessage(`Akun ${role === 'ppkom' ? 'PPKom' : role === 'admin' ? 'Admin OPD' : role === 'viewer' ? 'Viewer' : 'Operator'} berhasil dibuat. UID: ${data.user.id}. Scope OPD: ${opdIds.length}; tahun: ${yearIds.join(', ')}. Email ditandai terkonfirmasi dan tidak ada email yang dikirim. Sampaikan password awal secara aman kepada pengguna.${auditWarning}`, auditWarning ? 'error' : 'ok');
     } catch (error) {
       const safeMessage = error instanceof Error ? error.message : 'Gagal membuat akun.';
       setMessage(safeMessage, 'error');
