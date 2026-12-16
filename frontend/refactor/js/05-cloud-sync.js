@@ -296,7 +296,7 @@
   // Link Control Center only suggests a workspace. Never replace an active session or its queue.
   function requestedWorkspace(){try{const id=new URL(window.location.href).searchParams.get('workspace');return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id||'')?id:null}catch(_){return null}}
   function fillConfig(){const c=config(); const a=$id('scUrl'), b=$id('scKey'), cc=$id('scOrg'); if(a) a.value=c.url||''; if(b) b.value=c.key||''; if(cc) cc.value=(!member&&requestedWorkspace())||c.org||''; }
-  function setButtons(){const ok=!!(client&&member); const p=$id('scPull'), pu=$id('scPush'), so=$id('scSignOut'); if(p) p.disabled=!ok; if(pu) pu.disabled=!ok||member?.role==='viewer'||(!cloudStateReady&&!(member?.role==='admin'&&window.SATRIA_CLOUD_ADMIN_IMPORT_READY===true)); if(so) so.disabled=!ok; }
+  function setButtons(){const ok=!!(client&&member); const p=$id('scPull'), pu=$id('scPush'), so=$id('scSignOut'); if(p) p.disabled=!ok; if(pu) pu.disabled=!ok||member?.role==='viewer'||(!cloudStateReady&&!(member?.role==='admin'&&window.SATRIA_CLOUD_ADMIN_IMPORT_READY===true)); if(so) so.disabled=!ok; const quick=$id("scLogoutQuick");if(quick)quick.hidden=!ok;if(!ok&&$id("scPlatformQuick"))$id("scPlatformQuick").hidden=true; }
   function open(){fillConfig(); modal?.classList?.toggle("simple-login",!member&&!!(config().url&&config().key&&config().org)); if(!modal){ console.warn('Modal not found'); return; } modal.hidden=false;modal.setAttribute('aria-hidden','false'); const c=$id('scClose'); if(c) c.focus(); setButtons(); if(member)status('Terhubung sebagai '+member.email+' · role '+member.role+' · versi lokal '+version,'ok')}
   function close(){ if(modal){ modal.hidden=true; modal.setAttribute('aria-hidden','true'); } }
   function readConfigFields(){
@@ -576,11 +576,12 @@
     const {data,error}=await client.rpc('satria_login_context');if(error)throw error;
     if(!data||!Array.isArray(data.workspaces))throw Error('Respons akses akun tidak valid.');
     const wanted=requestedWorkspace();
-    if(data.platform===true&&!wanted){window.location.assign('./commercial.html');return false;}
+    if(data.platform===true&&!wanted&&!data.workspaces.length){window.location.assign('./commercial.html');return false;}
     const rows=data.workspaces;
+    const platformButton=$id("scPlatformQuick");if(platformButton)platformButton.hidden=data.platform!==true;
     const select=$id('scWorkspaceChoice');
     if(!rows.length)throw Error('Akun belum memiliki workspace aktif.');
-    let selected=wanted?rows.find(r=>r.id===wanted):rows.length===1?rows[0]:rows.find(r=>r.id===select?.value);
+    let selected=wanted?rows.find(r=>r.id===wanted):rows.length===1?rows[0]:rows.find(r=>r.id===select?.value)||rows.find(r=>r.id===config().org);
     if(!selected){if(wanted)throw Error('Workspace tidak diotorisasi.');if(!select)throw Error('Pilih workspace.');select.replaceChildren(new Option('Pilih organisasi',''),...rows.map(r=>new Option(r.name,r.id)));select.parentElement.hidden=false;status('Pilih organisasi lalu tekan Masuk ke SATRIA.');return false;}
     $id('scOrg').value=selected.id;saveConfig();return true;
   }
@@ -999,8 +1000,15 @@
       await saveDeltaChanges(true);
     }catch(e){showError(e)}
   }
+  let exitBusy=false;
+  async function safeToLeave(){
+    if(S.dirty&&!recoveryBlocked&&!recoveryFailed&&!conflictActive&&!autoSaveInFlight&&!refreshBusy&&!trashBusy&&navigator.onLine!==false)await saveDeltaChanges(true);
+    if(S.dirty||recoveryBlocked||recoveryFailed||conflictActive||autoSaveInFlight||refreshBusy||trashBusy){if(S.dirty)await persistPending();open();status("Perubahan belum aman. Selesaikan sinkronisasi sebelum keluar atau berpindah halaman.","error");return false;}return true;
+  }
   async function signOut(){
+    if(exitBusy)return;exitBusy=true;
     try{
+      if(!await safeToLeave())return;
       if(S.dirty||recoveryBlocked||recoveryFailed||autoSaveInFlight||refreshBusy){
         if(S.dirty&&!recoveryBlocked)await persistPending();
         status('Keluar ditahan: perubahan belum aman atau sinkronisasi masih berjalan. Simpan ke cloud. Jika konflik, unduh antrean lalu gunakan Tarik data untuk menyelesaikannya.','error');
@@ -1011,7 +1019,7 @@
       const logoutEpoch=invalidateSession();
       await clearing;
       if(logoutEpoch!==sessionEpoch)return;
-      cancelAutosaveTimer();if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}stopRealtime();if(client)await client.auth.signOut({scope:'local'});
+      cancelAutosaveTimer();if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}stopRealtime();if(client){const {error}=await client.auth.signOut({scope:'local'});if(error)throw error;}
       if(logoutEpoch!==sessionEpoch)return; // A different login took over during sign-out.
       window.SATRIA_MEDIA?.clear();
       clearCloudTrash();member=null;version=0;cloudStateReady=false;lastSyncedPayload=null;conflictActive=false;lastCloudConfirmedAt=null;
@@ -1027,7 +1035,7 @@
       localUsersBackup=null;
       if(typeof render==='function')render();
       setButtons();applyUserLock();open();status('Berhasil keluar. Sesi tersimpan sudah dihapus; silakan login kembali jika ingin masuk.','ok');syncIndicator('Belum login ke cloud','muted');
-    }catch(e){showError(e)}finally{explicitSignOut=false}
+    }catch(e){showError(e)}finally{explicitSignOut=false;exitBusy=false}
   }
   function downloadConfiguredHtml(){
     try{
@@ -1085,6 +1093,7 @@
         }
         if(member&&cloudStateReady){close();return true;}
         if(requestedWorkspace()&&requestedWorkspace()!==cfg.org){open();status("Workspace lain diminta. Gunakan profil browser terpisah atau keluar dari workspace lama setelah sinkronisasi.","error");return false;}
+        if(!await chooseLoginWorkspace())return false;
         await loadMembership(); // getUser + membership/RLS + pull; bukan sekadar percaya data localStorage.
         if(cloudStateReady){close();return true;}
         if(showLoginIfMissing){open();status('Sesi ditemukan, tetapi data organisasi belum dapat dimuat. Periksa koneksi lalu tekan Masuk ke SATRIA tanpa mengetik password.','error');}
@@ -1097,6 +1106,8 @@
     })().finally(()=>{sessionRestorePromise=null});
     return sessionRestorePromise;
   }
+  $id("scLogoutQuick")?.addEventListener("click",signOut);
+  $id("scPlatformQuick")?.addEventListener("click",async()=>{if(exitBusy)return;exitBusy=true;try{if(await safeToLeave())window.location.assign("./commercial.html");}catch(e){open();showError(e)}finally{exitBusy=false}});
   // Jangan tampilkan popup login selama sesi masih sedang diperiksa.
   restorePersistedSession(true).catch(showError);
   window.addEventListener('online',()=>{if(!member)restorePersistedSession(false).catch(showError)});
