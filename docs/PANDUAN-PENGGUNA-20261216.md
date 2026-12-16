@@ -1,0 +1,2 @@
+# Pembaruan panduan SATRIA
+Basis ZIP 3.0.59.63. Panduan statis modular, kategori dan pencarian lokal, mengikuti allowed() dan identitas cloud untuk materi administrasi akun. Tidak mengubah izin server. Tidak ada SQL atau Edge Function baru. Push seluruh isi patch dan muat ulang setelah deployment. Uji menu panduan pada Super Admin, Admin OPD, PPKom, Operator dan Viewer; uji pencarian, kategori, tautan dan layar kecil. Pengujian lokal Node dan build; belum diuji browser produksi. Materi ringkas, bukan dokumentasi setiap tombol.
