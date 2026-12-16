@@ -139,6 +139,9 @@
   let availableOpds = [];
   let availableYears = [];
   let busy = false;
+  let opener = null;
+  let submissionEpoch = 0;
+  let openedContext = null;
 
   root.querySelectorAll('[data-satria-password-toggle]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -239,9 +242,11 @@
   function closeModal() {
     if (busy) return;
     root.hidden = true;
+    openedContext = null;
     form.reset();
     clearPasswords();
     setMessage('');
+    if (opener?.isConnected) opener.focus();
   }
 
   function openModal() {
@@ -253,6 +258,8 @@
       toast('Hanya Super Admin yang dapat membuat akun.');
       return;
     }
+    if (!root.hidden || busy) return;
+    openedContext = { id: ctx.member.id, org: ctx.orgId };
     form.reset();
     clearPasswords();
     roleInput.value = 'operator';
@@ -282,19 +289,34 @@
     if (!(target instanceof Element)) return;
     if (target.closest('#satriaOpenCreateUser')) {
       event.preventDefault();
+      event.stopImmediatePropagation();
+      opener = target.closest('#satriaOpenCreateUser');
       openModal();
       return;
     }
-    if (target.closest('[data-satria-user-close]')) {
+    if (root.contains(target) && target.closest('[data-satria-user-close]')) {
       event.preventDefault();
       closeModal();
       return;
     }
-    if (target === root && !busy) closeModal();
-  });
+    // Backdrop and Escape must not discard an in-progress form.
+    if (!root.hidden && target === root) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !root.hidden && !busy) closeModal();
+    if (event.key === 'Escape' && !root.hidden) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+
+  window.addEventListener('satria:cloud-session-reset', () => {
+    submissionEpoch++;
+    openedContext = null;
+    root.hidden = true;
+    form.reset();
+    clearPasswords();
+    busy = false;
+    submit.disabled = false;
+    submit.textContent = 'Buat akun';
+    setMessage('');
   });
 
   form.addEventListener('submit', async (event) => {
@@ -338,6 +360,10 @@
       return;
     }
 
+    const epoch = ++submissionEpoch;
+    const session = openedContext;
+    const current = () => epoch === submissionEpoch && session && ctx.member?.id === session.id && ctx.orgId === session.org && ctx.member?.is_super_admin === true;
+    if (!current()) return;
     busy = true;
     submit.disabled = true;
     submit.textContent = 'Membuat akun…';
@@ -345,6 +371,7 @@
 
     try {
       const { data: authData, error: authError } = await ctx.client.auth.getUser();
+      if (!current()) return;
       if (authError || !authData?.user || authData.user.id !== ctx.member.id) {
         throw new Error('Sesi login tidak valid. Masuk kembali sebagai admin.');
       }
@@ -360,6 +387,7 @@
           year_ids: yearIds,
         },
       });
+      if (!current()) return;
       if (error) throw new Error(await readableFunctionError(error));
       if (!data?.ok || !data?.user?.id) throw new Error('Respons admin-create-user tidak sesuai versi SATRIA terbaru. Deploy ulang Edge Function admin-create-user dari paket ini, lalu coba kembali.');
 
@@ -370,9 +398,11 @@
       const auditWarning = data.audit_recorded === false ? ' Catatan audit gagal disimpan; periksa log Edge Function.' : '';
       setMessage(`Akun ${role === 'ppkom' ? 'PPKom' : role === 'admin' ? 'Admin OPD' : role === 'viewer' ? 'Viewer' : 'Operator'} berhasil dibuat. UID: ${data.user.id}. Scope OPD: ${opdIds.length}; tahun: ${yearIds.join(', ')}. Email ditandai terkonfirmasi dan tidak ada email yang dikirim. Sampaikan password awal secara aman kepada pengguna.${auditWarning}`, auditWarning ? 'error' : 'ok');
     } catch (error) {
+      if (!current()) return;
       const safeMessage = error instanceof Error ? error.message : 'Gagal membuat akun.';
       setMessage(safeMessage, 'error');
     } finally {
+      if (!current()) return;
       clearPasswords();
       busy = false;
       submit.disabled = false;
