@@ -1,52 +1,112 @@
--- STAGING ONLY. Synthetic users and organizations; all changes roll back.
--- Run as postgres after both Commercial migrations; DO NOT run in production.
+-- SATRIA strict isolation: staging-only integration test. Requires all migrations
+-- through 20261216000200. Execute as SQL Editor postgres; always ROLLBACK.
 begin;
 do $$
-declare p uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); o1 uuid:=gen_random_uuid(); o2 uuid:=gen_random_uuid();
+declare
+ v_super uuid:=gen_random_uuid();v_admin uuid:=gen_random_uuid();v_operator uuid:=gen_random_uuid();
+ v_org uuid:=gen_random_uuid();v_second uuid:=gen_random_uuid();
+ v_payload jsonb;
 begin
  insert into auth.users(id,aud,role,email,created_at,updated_at)
- select x,'authenticated','authenticated','qa-unified-'||x::text||'@example.invalid',now(),now() from unnest(array[p,a,b,v]) x;
- insert into public.satria_organizations(id,name) values(o1,'QA Unified A'),(o2,'QA Unified B');
- insert into public.satria_memberships(organization_id,user_id,role,active) values(o1,a,'admin',true),(o2,b,'admin',true),(o1,v,'viewer',true);
- insert into public.satria_platform_admins(user_id) values(p);
- insert into public.satria_state(organization_id,payload,version) values(o1,'{}',1),(o2,'{}',1);
- perform set_config('satria_test.platform',p::text,true);perform set_config('satria_test.admin_a',a::text,true);perform set_config('satria_test.admin_b',b::text,true);perform set_config('satria_test.viewer',v::text,true);perform set_config('satria_test.org_a',o1::text,true);perform set_config('satria_test.org_b',o2::text,true);
+ select x,'authenticated','authenticated','qa-opd-'||x::text||'@example.invalid',now(),now()
+ from unnest(array[v_super,v_admin,v_operator]) x;
+ insert into public.satria_organizations(id,name) values(v_org,'QA Strict OPD'),(v_second,'QA Strict Second Workspace');
+ insert into public.satria_platform_admins(user_id) values(v_super);
+ insert into public.satria_memberships(organization_id,user_id,role,active) values
+ (v_org,v_admin,'admin',true),(v_org,v_operator,'operator',true);
+ insert into public.satria_opds(organization_id,opd_id,name) values
+ (v_org,'opd-a','QA OPD A'),(v_org,'opd-b','QA OPD B');
+ insert into public.satria_membership_opds(organization_id,user_id,opd_id,created_by) values
+ (v_org,v_admin,'opd-a',v_super),(v_org,v_operator,'opd-b',v_super);
+ insert into public.satria_membership_years(organization_id,user_id,fiscal_year,created_by) values
+ (v_org,v_admin,2026,v_super),(v_org,v_operator,2027,v_super);
+ v_payload:=jsonb_build_object(
+  'pemda','{}'::jsonb,'meta','{}'::jsonb,'penomoran','{}'::jsonb,
+  'opd',jsonb_build_array(jsonb_build_object('id','opd-a','nama','QA OPD A'),jsonb_build_object('id','opd-b','nama','QA OPD B')),
+  'tahun',jsonb_build_array(2026,2027),
+  'unit','[]'::jsonb,'pejabat','[]'::jsonb,'penyedia','[]'::jsonb,'akun','[]'::jsonb,'kode','[]'::jsonb,
+  'paket',jsonb_build_array(
+    jsonb_build_object('id','pkg-a','opd','opd-a','tahun',2026,'nama','Rahasia A','penawaran','[]'::jsonb),
+    jsonb_build_object('id','pkg-b','opd','opd-b','tahun',2027,'nama','Rahasia B','penawaran','[]'::jsonb)),
+  'rupBank',jsonb_build_array(
+    jsonb_build_object('id','rup-a','opd','opd-a','tahun',2026,'nama','RUP A'),
+    jsonb_build_object('id','rup-b','opd','opd-b','tahun',2027,'nama','RUP B'))
+ );
+ insert into public.satria_state(organization_id,payload,version) values(v_org,v_payload,1);
+ insert into public.satria_state(organization_id,payload,version) values(v_second,v_payload,1);
+ perform set_config('satria_test.super',v_super::text,true);
+ perform set_config('satria_test.admin',v_admin::text,true);
+ perform set_config('satria_test.operator',v_operator::text,true);
+ perform set_config('satria_test.org',v_org::text,true);
+ perform set_config('satria_test.second',v_second::text,true);
 end $$;
 set local role authenticated;
 do $$
-declare p uuid:=current_setting('satria_test.platform')::uuid; a uuid:=current_setting('satria_test.admin_a')::uuid; b uuid:=current_setting('satria_test.admin_b')::uuid; v uuid:=current_setting('satria_test.viewer')::uuid; o1 uuid:=current_setting('satria_test.org_a')::uuid; o2 uuid:=current_setting('satria_test.org_b')::uuid;
+declare
+ v_super uuid:=current_setting('satria_test.super')::uuid;
+ v_admin uuid:=current_setting('satria_test.admin')::uuid;
+ v_operator uuid:=current_setting('satria_test.operator')::uuid;
+ v_org uuid:=current_setting('satria_test.org')::uuid;
+ v_second uuid:=current_setting('satria_test.second')::uuid;
+ v_result jsonb;
 begin
- -- Unassigned platform account can manage platform metadata, not business data.
- perform set_config('request.jwt.claim.sub',p::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',p,'role','authenticated','session_id',gen_random_uuid())::text,true);
- if not public.satria_platform_is_admin() or public.satria_is_admin(o1) or public.satria_is_admin(o2) then raise exception 'Unassigned platform account has incorrect permissions'; end if;
- if exists(select 1 from public.satria_state where organization_id in(o1,o2)) then raise exception 'Unassigned platform account reads business state'; end if;
- begin perform public.satria_platform_set_workspace_access(o1,p,true); raise exception 'Platform self-grant was accepted'; exception when insufficient_privilege then null; end;
- -- Viewer cannot grant. An Admin cannot grant in another organization.
- perform set_config('request.jwt.claim.sub',v::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated')::text,true);
- begin perform public.satria_platform_set_workspace_access(o1,p,true); raise exception 'Viewer grant was accepted'; exception when insufficient_privilege then null; end;
- perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
- begin perform public.satria_platform_set_workspace_access(o2,p,true); raise exception 'Cross-organization grant was accepted'; exception when insufficient_privilege then null; end;
- begin perform public.satria_platform_workspace_list(null,1); raise exception 'Ordinary Admin accessed platform list'; exception when insufficient_privilege then null; end;
- if not public.satria_platform_set_workspace_access(o1,p,true) then raise exception 'Authorized grant failed'; end if;
- -- Same account retains platform access and gets full organization Admin permission only on A.
- perform set_config('request.jwt.claim.sub',p::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',p,'role','authenticated')::text,true);
- if not public.satria_platform_is_admin() or not public.satria_is_admin(o1) or not public.satria_can_write(o1) or public.satria_is_member(o2) or public.satria_can_write(o2) then raise exception 'Unified permissions or tenant boundary failed'; end if;
- if not exists(select 1 from public.satria_state where organization_id=o1) or exists(select 1 from public.satria_state where organization_id=o2) then raise exception 'Tenant isolation on state read failed'; end if;
- begin perform public.satria_platform_set_workspace_access(o2,p,true); raise exception 'Cross-tenant self-grant accepted'; exception when insufficient_privilege then null; end;
- -- Revocation removes business rights, without removing the platform entitlement.
- perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
- if public.satria_platform_set_workspace_access(o1,p,false) then raise exception 'Authorized revoke failed'; end if;
- perform set_config('request.jwt.claim.sub',p::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',p,'role','authenticated')::text,true);
- if not public.satria_platform_is_admin() or public.satria_is_member(o1) or public.satria_can_write(o1) or exists(select 1 from public.satria_state where organization_id=o1) then raise exception 'Revocation failed'; end if;
- if (select count(*) from public.satria_platform_event_list(null,100) e where e.organization_id=o1 and e.action='workspace_membership' and e.actor=a and e.details->>'target_user_id'=p::text)<>2 then
-  -- Query against the audit table itself below as postgres to avoid pagination on a busy staging database.
-  raise notice 'Check the unpaginated audit assertion after RESET ROLE';
- end if;
-end $$;
-reset role;
-do $$
-begin
- if (select count(*) from public.satria_platform_events e where e.organization_id=current_setting('satria_test.org_a')::uuid and e.action='workspace_membership' and e.actor=current_setting('satria_test.admin_a')::uuid and e.details->>'target_user_id'=current_setting('satria_test.platform'))<>2 then raise exception 'Grant/revoke audit entries missing'; end if;
- if has_function_privilege('anon','public.satria_platform_workspace_list(uuid,integer)','EXECUTE') or has_function_privilege('anon','public.satria_platform_set_workspace_access(uuid,uuid,boolean)','EXECUTE') or has_function_privilege('anon','public.satria_platform_event_list(bigint,integer)','EXECUTE') then raise exception 'Anonymous execution must not be allowed'; end if;
+ -- An old-style admin role WITHOUT platform entitlement is never global.
+ perform set_config('request.jwt.claim.sub',v_admin::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v_admin,'role','authenticated')::text,true);
+ if public.satria_is_admin(v_org) or public.satria_platform_is_admin() then
+  raise exception 'Ordinary admin escalated to Super Admin';end if;
+ if not public.satria_user_can_access_scope(v_org,'opd-a',2026)
+   or public.satria_user_can_access_scope(v_org,'opd-b',2027)
+   or public.satria_user_can_access_scope(v_org,'opd-a',2027) then
+  raise exception 'Ordinary admin scope boundary failed';end if;
+ if exists(select 1 from public.satria_state where organization_id=v_org) then
+  raise exception 'Ordinary admin reads full snapshot';end if;
+ v_result:=public.satria_get_scoped_state(v_org);
+ if (v_result->'scope'->>'role')<>'operator'
+   or jsonb_array_length(v_result->'payload'->'paket')<>1
+   or v_result->'payload'->'paket'->0->>'id'<>'pkg-a'
+   or jsonb_array_length(v_result->'payload'->'rupBank')<>1
+   or v_result->'payload'->'rupBank'->0->>'id'<>'rup-a'
+   or jsonb_array_length(v_result->'payload'->'opd')<>1 then
+  raise exception 'Scoped snapshot contains another OPD or invalid role';end if;
+ v_result:=public.satria_get_incremental_records(v_org,-1,null);
+ if (v_result->>'mode')<>'full'
+   or jsonb_array_length(v_result->'payload'->'paket')<>1 then
+  raise exception 'Incremental full response leaked other OPD';end if;
+ if public.satria_media_allowed(v_org::text||'/opd/opd-b/product/2027/00000000-0000-0000-0000-000000000000.png',false)
+   or not public.satria_media_allowed(v_org::text||'/opd/opd-a/product/2026/00000000-0000-0000-0000-000000000000.png',false) then
+  raise exception 'Private media boundary failed';end if;
+ begin
+  perform public.satria_save_state(v_org,1,'{}'::jsonb);
+  raise exception 'Ordinary admin replaced full snapshot';
+ exception when insufficient_privilege then null;end;
+ begin
+  perform public.satria_apply_state_delta(v_org,1,jsonb_build_array(jsonb_build_object(
+    'collection','paket','op','upsert','id','pkg-b','row',jsonb_build_object('id','pkg-b','opd','opd-b','tahun',2027,'nama','Hijack'))));
+  raise exception 'Ordinary admin modified another OPD';
+ exception when insufficient_privilege then null;end;
+ begin
+  perform public.satria_platform_open_workspace(v_second);
+  raise exception 'Ordinary admin opened another workspace';
+ exception when insufficient_privilege then null;end;
+ if has_function_privilege('authenticated','public.satria_save_scoped_state(uuid,bigint,jsonb)','EXECUTE')
+   or has_function_privilege('authenticated','public.satria_platform_set_workspace_access(uuid,uuid,boolean)','EXECUTE') then
+  raise exception 'Retired unsafe RPC remains callable';end if;
+ -- Operator has a different OPD/year, regardless of normal admin membership.
+ perform set_config('request.jwt.claim.sub',v_operator::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v_operator,'role','authenticated')::text,true);
+ v_result:=public.satria_get_scoped_state(v_org);
+ if jsonb_array_length(v_result->'payload'->'paket')<>1
+   or v_result->'payload'->'paket'->0->>'id'<>'pkg-b' then
+  raise exception 'Operator OPD B scope failed';end if;
+ -- Only registered Super Admin auto-enters any workspace without approvals.
+ perform set_config('request.jwt.claim.sub',v_super::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v_super,'role','authenticated')::text,true);
+ if not public.satria_platform_open_workspace(v_org)
+   or not public.satria_platform_open_workspace(v_second)
+   or not public.satria_is_admin(v_org) or not public.satria_is_admin(v_second) then
+  raise exception 'Super Admin cross-workspace access failed';end if;
+ if (select count(*) from public.satria_state where organization_id in(v_org,v_second))<>2 then
+  raise exception 'Super Admin did not receive authorized full snapshot';end if;
 end $$;
 rollback;
