@@ -1,3 +1,11 @@
+# SATRIA NEXT 4.0.0 — Integrated Package Workspace
+
+**Kandidat rilis 28 Desember 2026.** Command Center, Ruang Kerja Paket 360° dan Pusat Dokumen kontekstual membaca data SATRIA yang sudah ada. Dashboard dan modul lama tetap dipertahankan. Tidak ada SQL baru atau perubahan Edge Function. Ikuti [Panduan Update 4.0.0](PANDUAN-UPDATE-4.0.0.md) dan [laporan QA](docs/LAPORAN-UJI-4.0.0.txt) sebelum produksi. **Belum diuji browser nyata atau Supabase staging/produksi.**
+
+---
+
+Semua catatan di bawah adalah riwayat rilis sebelumnya; ikuti panduan versi 4.0.0 untuk update ini.
+
 > **Rilis stabilitas terbaru (12 November 2026):** pengaman balapan sesi cloud, audit staging yang mengikat hostname dan cakupan OPD/tahun, serta laporan QA otomatis. Lihat [panduan stabilitas dan kesiapan staging](docs/RILIS-STABILITAS-SESI-DAN-KESIAPAN-STAGING-20261112.md). Kode sudah diuji lokal; **Supabase staging nyata belum tervalidasi**.
 
 > **Kandidat rilis gabungan Rekomendasi 1–5 (12 November 2026):** keamanan cache PWA, pengamatan status sinkronisasi, indeks Bank RUP, validasi delta, build frontend deterministik, serta pengujian CI satu-perintah. **45/45 pemeriksaan lokal dan 4/4 browser smoke lulus; Supabase staging nyata belum diuji.** Lihat [catatan rilis gabungan](docs/RILIS_GABUNGAN_REKOMENDASI_1_5_20261112.md).
