@@ -1,0 +1,111 @@
+SATRIA NEXT 4.0.0 / QA lokal — 28 Desember 2026
+Uji menggunakan source dan data sintetis, tanpa akses jaringan ke sistem produksi.
+
+1. REGRESI DAN UJI BARU (NODE)
+--- PASS test_strict_opd_isolation.cjs ---
+Strict OPD isolation static tests: 20/20 PASS
+
+--- PASS test_satria_pp_ecosystem_305956.cjs ---
+PASS: methods E-P/PL/Tender, calculation, safe references, workflow records, JSON/print export
+
+--- PASS test_multi_operator_followup.cjs ---
+PASS independent follow-up merge and conflict protection
+
+--- PASS test_pbj2026_policy.cjs ---
+PASS PBJ 2026: dates, transitions, direct procurement SPSE routing, catalogue distinction, HRS no fabrication, packet cap, award gate, SW assets
+
+--- PASS test_spse_selection_doc_305957.cjs ---
+PASS SPSE doc engine: 8 sections, price, eligibility, completeness, official attestation, injection escaping
+
+--- PASS test_smart_sync_engine.cjs ---
+PASS 10 concurrent sessions (shared and personal identities), follow-up merge/conflict, pending logout guard
+PASS Smart Sync: distinct-record rebase, same-record conflict, archive inventory, lost ACK, offline reload, account/scope isolation, duplicate-tab CAS, bounded debounce, single-flight check, SQL source contract
+
+--- PASS test_simple_login.cjs ---
+PASS RC2 routing: platform, authorized workspace, denied workspace, single and multiple memberships
+
+--- PASS test_cloud_session_race.cjs ---
+PASS cloud session races: stale pull, overlapping pull, pending delta, stale delta, nested trash guards
+
+--- PASS test_document_audit_334.js ---
+PASS Document QA 3.0.59.36: 15 registered types, matching ID, manual/automatic checks separated, no blocking draft confirmation, SW cache
+
+--- PASS test_commercial_workspace_guard.cjs ---
+PASS workspace link: no implicit write, active scope retained, explicit logged-out selection, invalid ID ignored
+
+--- PASS test_release_hardening.cjs ---
+PASS secure PWA cache allowlist, sensitive URL bypass, offline safety, shared CSS
+
+--- PASS test_backup_sync_and_restore.cjs ---
+PASS P1/P3: backup pending/clean, pemulihan simulasi valid/invalid/batal, retry online dan status sync tetap terjaga
+
+--- PASS test_jkk_konsultansi_konstruksi.cjs ---
+PASS: alur Excel 8 langkah, survei, data lama tetap utuh, klasifikasi RUP, relasi ID/OPD/tahun, filter metode, 42/8/12 kriteria, HPS, validasi, dokumen 10, escaping HTML.
+
+--- PASS test_sync_health_reporting.cjs ---
+PASS P4: observability pending/offline/conflict, audit read-only, identitas/token tidak bocor
+
+--- PASS test_rup_trash_exclusivity.cjs ---
+PASS Bank RUP: legacy snapshot, archive version/identity checks, restore allowance, SQL contract (not live PostgreSQL)
+
+--- PASS test_nego_ppn_rounding_inaproc_20261108.cjs ---
+PASS INAPROC: 449 × 4849 + PPN 11% = 2.416.693; per-unit 498,39; dokumen & penawaran cocok; penyedia lain dan data lama aman
+
+--- PASS test_operational_integrity.cjs ---
+PASS operational-integrity: 10 assertions groups, read-only, scope-in, RUP, winners, HPS, offers
+
+--- PASS test_service_worker_cache.cjs ---
+PASS SW: full precache, scoped cleanup, offline asset 404 not HTML, cloud bypass
+
+--- PASS test_procurement_core_stage3.cjs ---
+PASS Stage3: 1527 checks HPS, tax, offers, RUP references, module consistency, non-mutation, 500 differential iterations
+
+--- PASS test_rup_classification_305958.cjs ---
+PASS 3.0.59.58: JSON SiRUP data/aaData, no fabricated kind/method, source-safe updates, safe document routing.
+
+--- PASS test_package_owner_roster.cjs ---
+PASS roster scope, pagination, authorization, organization and session checks
+
+--- PASS test_sirup_dua_format_305959.cjs ---
+PASS 3.0.59.59: 3 codes match, full/compact parsed, Dikecualikan known, explicit enrichment, compact cannot erase types or fabricate location.
+
+--- PASS test_cloud_scope_fail_closed.cjs ---
+PASS scoped pull prevalidation, fail-closed roles/OPD/year, stale session, realtime guards
+
+--- PASS test_recovery_integrity_stage9.cjs ---
+PASS Stage 9: package/RUP position, HPS/doc snapshot, offer winner/position, nested items, conflicts, legacy archives, SQL contract
+
+--- PASS test_pbj2026_award_gate.cjs ---
+PASS PBJ 2026 award gate: item > HPS permitted, total HPS/pagu protected, no extra approval, no negotiated > listed
+
+--- PASS test_release_version_consistency_305953.cjs ---
+PASS unified SATRIA release labels 4.0.0
+
+--- PASS test_operator_studio_332.js ---
+PASS — Operator Studio: 4 operational modules, existing workflow bridges, scoped data, non-mutating UI, mobile, cache, accessibility, no approval
+
+--- PASS test_next4_foundation.js ---
+PASS — 45 inline scripts parse; scoped 360, design assets, roles, module render, reduced motion, PWA cache, read-only guard
+
+--- PASS test_v4_workspace.cjs ---
+PASS SATRIA 4.0: scoped models, fail-closed session, metrics, cancellation, NA, contextual JKK/SPSE/E-P documents, escaping, routes, no business mutation.
+
+--- PASS test_executive_briefing_visual_330.js ---
+PASS — Executive Briefing 4.1 visual route binding, EP/SPSE/combined/package charts, print, reduced motion, cache version
+
+30/30 scripts passed
+
+2. BUILD DAN PEMERIKSAAN SINTAKS
+PASS: 112 file frontend disalin byte-for-byte ke build deterministik.
+PASS: seluruh frontend/**/*.js dan sw.js melalui node --check.
+
+3. BROWSER
+BLOCKED — tools/test_v4_workspace_browser.py: peluncuran /usr/bin/chromium gagal karena executable /usr/lib/chromium/chromium tidak ada (exit 127). Tidak ada hasil render/smoke UI nyata, dan pengujian ini perlu dijalankan pada staging setelah memasang Chrome/Chromium + Playwright. Pemeriksaan model dan HTML menggunakan fixture VM di uji Node baru bukan pengganti browser.
+
+4. BACKEND
+Tidak ada migrasi SQL baru; tidak ada perubahan Edge Functions. Bukti RLS/cloud dan pengujian staging/produksi nyata belum tersedia.
+
+5. PEMERIKSAAN TAMBAHAN
+PASS: tools/test_refactor_integrity.py — index modular, 34 JS/24 CSS refactor, urutan/cache/sintaks.
+PASS: tools/security_static_check.py — 27/27 assertion statis keamanan.
+BLOCKED: tools/test_pbj2026_document_integration_305954.py — browser Chromium tidak tersedia (bukan hasil pengujian UI).
