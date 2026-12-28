@@ -11,7 +11,7 @@ assert.match(html,/<link rel="stylesheet" href="\.\/frontend\/satria-operator-st
 assert.match(html,/<script src="\.\/frontend\/satria-operator-studio\.js"><\/script>/);
 assert.match(html,/window\.SATRIA_OPERATOR_STUDIO\?\.enhance\?\.\(\)/);
 const release=html.match(/<meta name="satria-release-version" content="([^"]+)"/);assert(release);assert(html.includes('NEXT · '+release[1]));
-assert.match(sw,/satria-v3\.\d+\.\d+\.\d+-[a-z0-9-]+/);
+assert.match(sw,/satria-v(?:3\.\d+\.\d+\.\d+|4\.\d+\.\d+)-[a-z0-9-]+/);
 assert.match(sw,/\.\/frontend\/satria-operator-studio\.js/);
 assert.match(sw,/\.\/frontend\/satria-operator-studio\.css/);
 assert(mf.description.includes(release[1]));

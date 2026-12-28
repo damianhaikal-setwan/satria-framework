@@ -20,7 +20,9 @@ const blank=core.blank();assert.equal(blank.tarifPajak,'');assert.deepEqual(blan
 assert.deepEqual(core.progress(blank,schema),{reviu:0,semuaReviu:42,kua:0,semuaKua:8,pen:0,semuaPen:12});
 const d=core.model(p.kkJkk);
 d.bentuk='Perorangan';d.hpsPPK='4000000';d.tarifPajak='11';d.biaya=[{id:'jkk-1',kategori:'Personel',uraian:'Tenaga ahli',volume:'2',satuan:'OH',harga:'1500000',penawaran:'1400000',negosiasi:'1300000',survei:'Referensi tertulis'}];
-assert.deepEqual(core.totals(d),{base:3000000,tax:330000,hps:3330000,offer:2800000,nego:2600000,invalid:false,rate:11,selisih:-670000});
+assert.deepEqual(core.totals(d),{base:3000000,tax:330000,hps:3330000,offer:2800000,nego:2600000,invalid:false,rate:11,selisih:-670000,basisPenawaran:'',offerComparable:null,negoComparable:null});
+assert.equal(core.totals({...d,basisPenawaran:'Termasuk pajak'}).offerComparable,2800000);
+assert.equal(core.totals({...d,basisPenawaran:'Belum termasuk pajak'}).offerComparable,3108000);
 assert(core.warnings(p,rup,d).some(x=>x.includes('berbeda')));
 assert.equal(core.clean(d).biaya.length,1);
 assert.equal(core.totals({...d,biaya:[]}).hps,null);
@@ -31,7 +33,7 @@ for(const change of [{volume:'0'},{harga:'-1'},{kategori:'Unknown'},{id:'notsafe
 assert.throws(()=>core.clean({...d,biaya:Array.from({length:101},(_,i)=>({...d.biaya[0],id:'jkk-'+i}))}));
 assert.throws(()=>core.clean({...d,reviu:{'rev-01':{status:'Lulus'}}}));
 assert.throws(()=>core.clean({...d,reviu:{'rev-01':{status:'Sesuai',catatan:'a'.repeat(1501)}}}));
-assert.equal(docs.DOCS.length,9);
+assert.equal(docs.DOCS.length,10);
 const ctx={p:{...p,kkJkk:{...d,namaPenyedia:'PT <unsafe>'}},r:rup,opd:'OPD <b>abc</b>',instansi:'Instansi XYZ',pp:'PP <script>alert(1)</script>',nipPP:'123',ppk:'PPK A',kota:'Pontianak',printDate:'12 November 2026',supplier:'PT <unsafe>'};
 for(const [id] of docs.DOCS){const html=docs.build(id,ctx);assert(html.includes('DRAF KERJA SATRIA'));assert(html.includes('25001234'));assert(!html.includes('PP <script>'));assert(!html.includes('PT <unsafe>'));assert(html.includes('PT &lt;unsafe&gt;') || !html.includes('PT &lt;unsafe&gt;'));assert(html.includes('<html lang="id">'));}
 assert.throws(()=>docs.build('this-does-not-exist',ctx));
@@ -56,4 +58,4 @@ assert(docs.build('kk-reviu',sourceCtx).includes('20 November 2026'));
 assert(docs.build('survei',sourceCtx).includes('1.450.000'));
 assert(docs.build('und-pl',sourceCtx).includes('14 November 2026'));
 assert(ui.page().includes('Data SATRIA belum tersedia'));
-console.log('PASS: alur Excel 8 langkah, survei, data lama tetap utuh, klasifikasi RUP, relasi ID/OPD/tahun, filter metode, 42/8/12 kriteria, HPS, validasi, dokumen 9, escaping HTML.');
+console.log('PASS: alur Excel 8 langkah, survei, data lama tetap utuh, klasifikasi RUP, relasi ID/OPD/tahun, filter metode, 42/8/12 kriteria, HPS, validasi, dokumen 10, escaping HTML.');
