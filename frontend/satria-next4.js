@@ -127,7 +127,7 @@
     const main=document.getElementById('main');if(!main||!S?.ui)return;
     const page=String(S.ui.page||'dash');
     main.dataset.satriaModule=page;
-    if(page!=='satria360' && page!=='care'){
+    if(!['satria360','care','workspace','doccenter','dash'].includes(page)){
       const item=PAGE[page]||[page,'Pekerjaan SATRIA'];
       const module=document.createElement('section');module.className='s4-module-head no-print';module.setAttribute('aria-label','Navigasi modul SATRIA');
       const p=typeof P==='function'?P(S.ui.pid):null;
