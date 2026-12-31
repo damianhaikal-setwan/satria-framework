@@ -3,11 +3,11 @@
 External scripts stubbed; NOT full E2E validation or live Supabase audit.
 """
 from pathlib import Path
-import shutil
+import shutil, mimetypes
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
-EXPECTED=['dash','paket','kerja','jkk','kalk','input','spse','monitor','finance','quality','brief','satria360','dok','lap','master','set','care','user','panduan','chat','sampah']
+EXPECTED=['dash','workspace','doccenter','paket','kerja','jkk','kalk','input','spse','monitor','finance','quality','brief','satria360','dok','lap','master','set','care','user','panduan','chat','sampah']
 with sync_playwright() as api:
  browser=api.chromium.launch(headless=True,executable_path=shutil.which('chromium') or shutil.which('google-chrome') or None,args=['--no-sandbox'])
  for width in (390,1280):
@@ -22,7 +22,7 @@ with sync_playwright() as api:
     route.fulfill(status=200,body='',content_type='text/css');return
    file=(ROOT/url.path.lstrip('/')).resolve()
    if file.is_file() and ROOT.resolve() in file.parents:
-    content_type='text/javascript' if file.suffix=='.js' else 'text/css' if file.suffix=='.css' else 'text/html'
+    content_type=mimetypes.guess_type(file)[0] or 'application/octet-stream'
     route.fulfill(status=200,body=file.read_bytes(),content_type=content_type);return
    missing.append(url.path);route.fulfill(status=404,body='missing')
   page.route('**/*',serve)
