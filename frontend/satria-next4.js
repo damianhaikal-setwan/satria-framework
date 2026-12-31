@@ -143,11 +143,20 @@
     div.innerHTML=`<div class="s4-dialog" role="dialog" aria-modal="true" aria-label="Cari menu SATRIA"><div class="s4-dhead"><strong>⌕ SATRIA Quick Navigator</strong><button type="button" data-s4-action="palette-close">Tutup Esc</button></div><label for="s4-search" class="mut">Cari menu, kode RUP, atau nama paket</label><input type="search" id="s4-search" autocomplete="off" placeholder="Contoh: Bank RUP, Dokumen, 66898344"><div class="s4-hits" id="s4-hits"></div><p>Hasil dibatasi sesuai hak akses, tahun dan OPD. Tidak membuka paket di luar scope.</p></div>`;
     document.body.append(div);
   }
+  function palettePackages(){
+    if(window.SATRIA_CLOUD_CONFIGURED){
+      const health=window.SATRIA_SYNC_HEALTH?.inspect?.(),m=window.SATRIA_CLOUD_MEMBER,r=window.SATRIA_CLOUD_ROLE;
+      if(!health?.authenticated||!health?.baselineLoaded||!m||!['admin','operator','viewer'].includes(r))return [];
+      if(r==='admin'&&m.is_super_admin!==true)return [];
+      if(r!=='admin'){const c=typeof activeCloudScope==='function'?activeCloudScope():null;if(!Array.isArray(c?.opdIds)||!Array.isArray(c?.years))return [];}
+    }
+    return visible();
+  }
   function matches(){
     const q=quickQuery.trim().toLowerCase();
     const nav=Array.isArray(NAV)?NAV.filter(([key])=>allowed(key)):[];
     const menu=nav.filter(([key,label])=>!q||[key,label,PAGE[key]?.[1]].some(x=>String(x||'').toLowerCase().includes(q))).map(([key,label])=>({title:label,detail:'Menu • '+(PAGE[key]?.[1]||'SATRIA'),href:'#'+key}));
-    const pack=visible().filter(p=>!q||[p.rup,p.nama,O(p.opd).nama].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,q?20:6).map(p=>({title:p.nama||p.rup||'Paket',detail:'RUP '+p.rup+' • '+O(p.opd).singkat+' • TA '+p.tahun,href:'#satria360/'+enc(p.id)}));
+    const pack=palettePackages().filter(p=>!q||[p.rup,p.nama,O(p.opd).nama].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,q?20:6).map(p=>({title:p.nama||p.rup||'Paket',detail:'RUP '+p.rup+' • '+O(p.opd).singkat+' • TA '+p.tahun,href:'#satria360/'+enc(p.id)}));
     return [...menu,...pack].slice(0,32);
   }
   function updateHits(){
@@ -182,6 +191,7 @@
     if(e.key==='Enter'&&e.target?.id==='s4-360-search'){listQuery=e.target.value||'';render();}
   },true);
   document.addEventListener('input',e=>{if(e.target?.id==='s4-search'){quickQuery=e.target.value;updateHits();}},true);
+  window.addEventListener('satria:cloud-session-reset',()=>{closePalette();quickQuery='';const box=document.getElementById('s4-hits');if(box)box.replaceChildren();});
   window.SATRIA_NEXT4=Object.freeze({enhance,vSatria360,quality,stats,version:'3.0.59.31',readOnly:true});
   try{if(typeof S==='object'&&S?.ui)enhance()}catch(e){console.warn('SATRIA NEXT4 initial enhancement skipped:',e?.message||e)}
 })();
