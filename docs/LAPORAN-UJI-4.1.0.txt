@@ -1,0 +1,49 @@
+SATRIA NEXT 4.1.0 — QA kandidat rilis 31 Desember 2026
+Basis: SATRIA NEXT 4.0.1 (ZIP lengkap 390 entri).
+
+33/33 skrip Node lulus (31 regresi baseline + 2 IDP). Uji IDP terakhir diulang setelah guard baseline stale diperkuat.
+--- PASS test_strict_opd_isolation.cjs ---
+--- PASS test_satria_pp_ecosystem_305956.cjs ---
+--- PASS test_multi_operator_followup.cjs ---
+--- PASS test_pbj2026_policy.cjs ---
+--- PASS test_spse_selection_doc_305957.cjs ---
+--- PASS test_smart_sync_engine.cjs ---
+--- PASS test_simple_login.cjs ---
+--- PASS test_cloud_session_race.cjs ---
+--- PASS test_document_audit_334.js ---
+--- PASS test_commercial_workspace_guard.cjs ---
+--- PASS test_release_hardening.cjs ---
+--- PASS test_backup_sync_and_restore.cjs ---
+--- PASS test_jkk_konsultansi_konstruksi.cjs ---
+--- PASS test_sync_health_reporting.cjs ---
+--- PASS test_rup_trash_exclusivity.cjs ---
+--- PASS test_nego_ppn_rounding_inaproc_20261108.cjs ---
+--- PASS test_operational_integrity.cjs ---
+--- PASS test_service_worker_cache.cjs ---
+--- PASS test_procurement_core_stage3.cjs ---
+--- PASS test_rup_classification_305958.cjs ---
+--- PASS test_package_owner_roster.cjs ---
+--- PASS test_sirup_dua_format_305959.cjs ---
+--- PASS test_cloud_scope_fail_closed.cjs ---
+--- PASS test_recovery_integrity_stage9.cjs ---
+--- PASS test_pbj2026_award_gate.cjs ---
+--- PASS test_release_version_consistency_305953.cjs ---
+--- PASS test_operator_studio_332.js ---
+--- PASS test_next4_foundation.js ---
+--- PASS test_v4_workspace.cjs ---
+--- PASS test_executive_briefing_visual_330.js ---
+--- PASS test_enterprise_401.cjs ---
+--- PASS test_idp_410.cjs ---
+--- PASS test_idp_410_ui.cjs ---
+
+27/27 pemeriksaan keamanan statis lulus. test_refactor_integrity.py lulus (34 JS refactor, 24 CSS refactor).
+PDF.js 5.6.205 legacy: pembacaan PDF sintetis yang nyata dengan modul+worker yang dikemas; PDF tanpa teks ditolak.
+DOCX: uji ZIP deflate/stored, CRC, batas ekspansi, path, deklarasi XML. Uji DOMParser DOCX asli di browser belum dijalankan.
+UI: fixture DOM/event, verifikasi sebelum konfirmasi, perubahan baseline, reapply ditolak, ekspor JSON/CSV, isolasi pergantian konteks dan race logout.
+Scope: fixture role/OPD/Tahun/session, identifier wajib cocok, status penetapan/PPK/paid, field allowlist dan stale baseline, sync() dipanggil tepat.
+Build: 126 aset runtime lengkap, ukuran dan SHA-256 diverifikasi. Aset vendor lokal berlisensi Apache-2.0; Inter lokal berlisensi OFL.
+SQL, Edge Functions, controller akses, kalkulasi pengadaan, template dan generator utama byte-identik dengan 4.0.1. Perubahan cloud-sync hanya penempatan tombol header.
+
+BLOCKED browser nyata: wrapper Chromium /usr/bin/chromium tidak memiliki binary /usr/lib/chromium/chromium (exit 127).
+Tidak ada uji Supabase/RLS/Cloudflare produksi, tidak ada screenshot render 4.1.0 nyata. UAT staging diperlukan; lihat panduan.
+Tidak ada OCR, LLM, XLSX import, registrasi arsip persist, atau keputusan kepatuhan otomatis.

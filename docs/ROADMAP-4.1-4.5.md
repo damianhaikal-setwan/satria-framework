@@ -3,7 +3,7 @@
 **Disusun 31 Desember 2026**  
 **Prinsip:** satu rancangan arsitektur, implementasi vertikal bertahap, satu kali input banyak output.
 
-Status: 4.0.1 adalah kandidat rilis visual. Fitur 4.1–4.5 pada dokumen ini **belum diimplementasikan**. Lanjutkan fase berikutnya setelah checklist UAT fase berjalan lulus, bukan seluruh rilis langsung ke produksi.
+Revisi 31 Desember 2026: 4.0.1 dilaporkan telah di-deploy. 4.1.0 adalah kandidat rilis IDP lokal tahap awal (PDF teks/DOCX/TXT, pembandingan dan verifikasi). OCR/LLM dan arsip persist lintas sesi belum termasuk. 4.2–4.5 masih rencana. Lanjutkan fase berikutnya setelah checklist UAT fase berjalan lulus, bukan seluruh rilis langsung ke produksi.
 
 ## Fondasi bersama (dibakukan sebelum 4.1)
 - Gunakan ID internal paket, referensi RUP, organisasi, OPD, tahun anggaran, dan source data yang telah ada. Jangan membuat identitas paket baru atau input data yang sama di beberapa modul.
@@ -18,11 +18,11 @@ Status: 4.0.1 adalah kandidat rilis visual. Fitur 4.1–4.5 pada dokumen ini **b
 
 | Versi | Fitur prioritas | Kriteria penerimaan minimal |
 |---|---|---|
-| 4.1.0 Planning & Preparation Automation | Identifikasi kebutuhan, KAK/spesifikasi, survei, HPS, DPP; pengisian identitas sekali dari Bank RUP/paket, register dokumen persiapan. | Data sumber konsisten pada formulir dan draf; HPS PPK terbedakan dari HPS rincian; tidak ada duplikasi identitas; uji data lama dan dokumen per jenis/metode. |
-| 4.2.0 Procurement Workpapers Automation | Reviu DPP, evaluasi, pembuktian, klarifikasi/negosiasi apabila berlaku, BA dan laporan PP; dahulukan PL pekerjaan konstruksi usaha kecil serta JKK perseorangan. | Format dan kriteria sesuai jenis/metode, regulasi dan kewenangan terverifikasi; status gagal/tidak ada penawaran tercatat; uji penawaran, HPS dan hasil evaluasi. |
-| 4.3.0 Contract & Handover Management | Kontrak/SPK, progres, addendum, pemeriksaan, BAST, penutupan serta register dokumen kontrak. | Kontrak beridentitas/berversi jelas, relasi paket dan bukti, nilai/tanggal terverifikasi; pengujian siklus kontrak tanpa keputusan legal otomatis. |
-| 4.4.0 Compliance & Digital Evidence | Pemeriksaan lintas dokumen, status N/A, rule version, register bukti dan arsip privat digital/fisik, penanda dokumen terdampak perubahan. | Check hasil oleh pejabat, versi aturan dan bukti dapat ditelusuri; Storage privat, validasi tipe/ukuran dan RLS; uji lintas OPD serta cadangan. |
-| 4.5.0 Intelligent Audit & Reporting | Audit trail dokumen, versi kontrak/bukti, ringkasan pimpinan, risiko, pemulihan dan ekspor scoped. | Audit aktor dan waktu server, laporan bisa direkonsiliasi, backup database+media dan pemulihan, uji konflik/scope. |
+| 4.1.0 Intelligent Document Processing | Ekstraksi 14 label dari PDF teks/DOCX/TXT, pembandingan paket, verifikasi, ekspor JSON/CSV; pengisian dua kolom persiapan kosong secara eksplisit sesuai guard. Identitas paket induk dan generator asli tetap. | Data sumber konsisten; HPS PPK terbedakan dari HPS rincian; tidak ada duplikasi identitas; UAT upload, scope akun, data lama, sinkronisasi dan browser. |
+| 4.2.0 Intelligent Compliance Engine | Pemeriksaan kelengkapan, reviu DPP, evaluasi, pembuktian, klarifikasi/negosiasi apabila berlaku, BA/laporan PP; dahulukan PL konstruksi usaha kecil dan JKK perseorangan. | Format dan kriteria sesuai jenis/metode, regulasi dan kewenangan terverifikasi; uji penawaran, HPS dan hasil evaluasi. |
+| 4.3.0 Intelligent Workflow Automation | Status, penugasan, tenggat, notifikasi, persiapan/pemilihan/kontrak, progres, pemeriksaan/serah terima. | Transisi status, relasi paket, kewenangan, histori dan konflik sinkronisasi tervalidasi; tidak ada keputusan legal otomatis. |
+| 4.4.0 Digital Evidence & Audit Intelligence | Register bukti, arsip privat digital/fisik, versi bukti dan dokumen, catatan audit; rencana peningkatan OCR/penyimpanan sumber jika diterima dan uji aman. | Bukti dan versi aturan dapat ditelusuri; Storage privat, validasi tipe/ukuran dan RLS; uji lintas OPD serta cadangan. |
+| 4.5.0 Executive Intelligence & Decision Support | Ringkasan pimpinan, laporan, risiko, audit siklus, pemulihan dan ekspor scoped. | Laporan bisa direkonsiliasi, backup database+media dan pemulihan, uji konflik/scope dan transparansi indikator. |
 
 ## Strategi kualitas
 1. Setelah satu fase selesai, jalankan regression suite, browser smoke desktop/mobile, uji data sintetis dan UAT dua perangkat/akun.
@@ -31,4 +31,4 @@ Status: 4.0.1 adalah kandidat rilis visual. Fitur 4.1–4.5 pada dokumen ini **b
 4. Promosikan ke produksi setelah pemilik sistem menyetujui hasil UAT. Segera rollback jika ada data/sinkronisasi/perizinan yang anomali.
 5. Lanjutkan fase berikutnya dari baseline yang sudah diterima atau commit yang diverifikasi, bukan dari arsip lama.
 
-**Prioritas selanjutnya:** 4.1.0 dan 4.2.0 disiapkan secara arsitektural bersama karena berbagi data induk, tetapi dirilis dan diuji terpisah. Fokus bukan jumlah fitur/template, melainkan data yang benar, output yang sesuai kebutuhan dan alur yang mengurangi beban PP/PPK.
+**Prioritas selanjutnya:** UAT 4.1.0, lalu 4.2.0. Keduanya disiapkan secara arsitektural bersama karena berbagi data induk, tetapi dirilis dan diuji terpisah. Fokus bukan jumlah fitur/template, melainkan data yang benar, output yang sesuai kebutuhan dan alur yang mengurangi beban PP/PPK.
