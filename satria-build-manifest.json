@@ -1,5 +1,5 @@
 {
-  "file_count": 112,
+  "file_count": 117,
   "files": {
     "_headers": {
       "bytes": 33,
@@ -12,6 +12,18 @@
     "commercial.html": {
       "bytes": 5851,
       "sha256": "e72dbbfe2cc8197921189fbf7ccd19cc95bf7092dfd7eac45bb6cb260dc9071c"
+    },
+    "frontend/fonts/Inter-400Regular.woff": {
+      "bytes": 161324,
+      "sha256": "b315ee5e555060527d80a1514be69a44c0d5c5e2685d21c51eecd423c015f784"
+    },
+    "frontend/fonts/Inter-700Bold.woff": {
+      "bytes": 166100,
+      "sha256": "b9cbfde1f61a6aebbba109b0f45baaaf331aeca770823df1d2e77d38773389eb"
+    },
+    "frontend/fonts/Inter-OFL.txt": {
+      "bytes": 4377,
+      "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
     },
     "frontend/pbj2026-policy.js": {
       "bytes": 7445,
@@ -134,8 +146,8 @@
       "sha256": "5e0a0c0088f7f5cbc35fa039699043651f19b55975804a8463faa13e8990d572"
     },
     "frontend/refactor/js/02-premium-ui.js": {
-      "bytes": 3603,
-      "sha256": "278e2f7d463ddee94e68d4624da64954ef3d4dfb371517cfb620fc344d37e1c2"
+      "bytes": 3610,
+      "sha256": "4d59e3d1f01b32099f118cd4bc9af3742a7af04280a2f4b4856437cb00979980"
     },
     "frontend/refactor/js/03-analytics-dashboard.js": {
       "bytes": 12516,
@@ -210,8 +222,8 @@
       "sha256": "092569d73d38f40343547f36ec3d0d60c0d00d16850fd766d5d32901775cb4c7"
     },
     "frontend/refactor/js/22-satria-genz-shell-341.js": {
-      "bytes": 1471,
-      "sha256": "8e1cda355207a547c1bed21b04f107ecb0e2df2354dcc1d4ee02ebee4a438965"
+      "bytes": 1523,
+      "sha256": "2012c6cbfa944cd90554f6c605947836ef1656e20649b4e25bd135d20f5b9693"
     },
     "frontend/refactor/js/23-satria-351-photo-appendix-script.js": {
       "bytes": 9858,
@@ -313,13 +325,21 @@
       "bytes": 80809,
       "sha256": "1f04edac38aebfe84eb6c920906f28bd9436a9149d2a669d0500dc439fbffdfc"
     },
+    "frontend/satria-enterprise-401.css": {
+      "bytes": 39286,
+      "sha256": "69d57d208d46f3031dc0447e60dbf7932339430aa75b8e513abf18dcd3115033"
+    },
+    "frontend/satria-enterprise-401.js": {
+      "bytes": 10909,
+      "sha256": "3f1d685261916678bae52301cc15b1c0d8f12f9ce18dfcf9d89d961c6edeb57e"
+    },
     "frontend/satria-guide.css": {
       "bytes": 828,
       "sha256": "01c2d707158557a2262f3fd33fa2ca367b733921fd286b671803048812ed03d5"
     },
     "frontend/satria-guide.js": {
-      "bytes": 9516,
-      "sha256": "0886eed5dd96765a9d2b399fbd8201af56757eeb55d2722a13ca01a62781626e"
+      "bytes": 10183,
+      "sha256": "484768f4f593472b6afc8842ef2d438e9138fd5cd6fab053cc3a552935d610d2"
     },
     "frontend/satria-hps-generator.css": {
       "bytes": 1210,
@@ -354,8 +374,8 @@
       "sha256": "06705cb14b167a78476b11426c7a430469b178b80aec16a16d5d4ae260419207"
     },
     "frontend/satria-next4.js": {
-      "bytes": 23675,
-      "sha256": "f7e55a9b25ba570ed2f213d7a6a6bcce6ebcb44e2f89bf5e11e4def9c4dfadb0"
+      "bytes": 24398,
+      "sha256": "609a6d5806d6ce45051fabbf3424377c205b41ff9c4ccdeff8628fa1ea3a4b8a"
     },
     "frontend/satria-operational-integrity.js": {
       "bytes": 4641,
@@ -422,8 +442,8 @@
       "sha256": "ca19df6f5f9e069023f05d09c708f89b8ac6fe9a899a6322d71f516ae57f6aca"
     },
     "frontend/satria-v4-workspace.js": {
-      "bytes": 32647,
-      "sha256": "cd8713f92de693f75c649eb7235598059d02761963d3a9c40555f5d35a1c0fb1"
+      "bytes": 32685,
+      "sha256": "9e252102495e1f87bd3f453e37cbe42a9ac1c559c385fb957c38a000e6583de6"
     },
     "frontend/satria-view-performance.js": {
       "bytes": 24832,
@@ -438,16 +458,16 @@
       "sha256": "544daedeb0c67770bb512042401b428fa4d85dede12cdad5de5e9421352ce139"
     },
     "index.html": {
-      "bytes": 27114,
-      "sha256": "41f6b5042c620eca73df677e33d69f61bcca479d599e672aed80b10355ce8b22"
+      "bytes": 29168,
+      "sha256": "9f181f34606bd8bed9b74e072a14b49d145c96937f2291fa6c6abcc692e145e6"
     },
     "manifest.json": {
       "bytes": 830,
-      "sha256": "80d176c9b32cc37439f65e8b38c9a0125367926802d3f92c9f96e4516941679b"
+      "sha256": "1d8f8a67617c6649c61ac8ae3a684feb314d0b71b3204d93ed20cd277a63f3b7"
     },
     "sw.js": {
-      "bytes": 8032,
-      "sha256": "d5312c3487d5cfd6ad5431925e9f37b045bce11df1c949226b20a2781ecb1797"
+      "bytes": 8259,
+      "sha256": "e9cb00d7c35eaab5f15ed13bc87bb61a7420425be72de8ba0432fdbdbbaa992c"
     }
   }
 }

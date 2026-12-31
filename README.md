@@ -1,3 +1,11 @@
+# SATRIA NEXT 4.0.1 — Modern Enterprise UI & Design System
+
+**Kandidat rilis 31 Desember 2026.** Antarmuka baru berkelompok, sidebar ringkas/drawer, konteks akun responsif, font Inter lokal, Command Center dan design system. Mesin transaksi, data, hak akses, template cetak dan Supabase versi 4.0.0 tetap dipertahankan; tidak ada SQL atau Edge Function baru. Lihat [Panduan Update 4.0.1](PANDUAN-UPDATE-4.0.1.md), [QA](docs/LAPORAN-UJI-4.0.1.txt), dan [Roadmap 4.1–4.5](docs/ROADMAP-4.1-4.5.md). Pengujian browser serta staging nyata tetap harus dilakukan sebelum produksi.
+
+---
+
+Catatan berikut ini adalah riwayat rilis sebelumnya.
+
 # SATRIA NEXT 4.0.0 — Integrated Package Workspace
 
 **Kandidat rilis 28 Desember 2026.** Command Center, Ruang Kerja Paket 360° dan Pusat Dokumen kontekstual membaca data SATRIA yang sudah ada. Dashboard dan modul lama tetap dipertahankan. Tidak ada SQL baru atau perubahan Edge Function. Ikuti [Panduan Update 4.0.0](PANDUAN-UPDATE-4.0.0.md) dan [laporan QA](docs/LAPORAN-UJI-4.0.0.txt) sebelum produksi. **Belum diuji browser nyata atau Supabase staging/produksi.**

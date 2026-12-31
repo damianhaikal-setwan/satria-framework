@@ -1,11 +1,11 @@
 {
   "name": "SATRIA NEXT — Government Procurement Workspace",
   "short_name": "SATRIA NEXT",
-  "description": "SATRIA NEXT 4.0.0 — ekosistem Ruang Kerja PP untuk E-Purchasing dan Pengadaan Langsung, serta dokumen PBJ 2026: evaluasi HPS total/pagu, Bank RUP, Smart Analisis Harga, dan generator dokumen pemilihan terstruktur SPSE dan dokumen pendukung E-Purchasing/SPSE; tidak menggantikan sistem resmi.",
+  "description": "SATRIA NEXT 4.0.1 — ekosistem Ruang Kerja PP untuk E-Purchasing dan Pengadaan Langsung, serta dokumen PBJ 2026: evaluasi HPS total/pagu, Bank RUP, Smart Analisis Harga, dan generator dokumen pemilihan terstruktur SPSE dan dokumen pendukung E-Purchasing/SPSE; tidak menggantikan sistem resmi.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4f2fb",
-  "theme_color": "#1b1736",
+  "background_color": "#f3f6fa",
+  "theme_color": "#10273b",
   "scope": "./",
   "icons": [
     {

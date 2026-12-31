@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light" style="--header-h: 109px;"><head>
+<html lang="id" data-theme="light" data-satria-enterprise="401" data-s401-rail="expanded" data-s401-drawer="closed" style="--header-h: 109px;"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="satria-release-version" content="4.0.0">
-<title>SATRIA NEXT 4.0.0 | Dashboard Analytics Terintegrasi</title>
+<meta name="satria-release-version" content="4.0.1">
+<title>SATRIA NEXT 4.0.1 | Ruang Kerja Pengadaan</title>
 <meta name="description" content="SATRIA Framework merupakan platform tata kelola digital pemerintah yang mengintegrasikan perencanaan, pelaporan, analitik, otomasi dokumen, serta pengambilan keputusan berbasis data.">
 <script src="./frontend/refactor/maintenance/diagnostics.js"></script>
 <script src="./frontend/satria-procurement-core.js"></script>
@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="./frontend/refactor/css/01-base-design.css" data-satria-refactor="style">
 
   <!-- PWA / AWA - SATRIA 3.0 Fixed v2 -->
-  <meta name="theme-color" content="#1b1736">
+  <meta name="theme-color" content="#10273b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SATRIA NEXT">
@@ -85,24 +85,45 @@
 <a class="satria-skip-to-main" href="#main" onclick="event.preventDefault();document.getElementById('main')?.focus()">Lewati navigasi, langsung ke konten</a>
 <div class="bg-blobs"><div class="blob blob-1"></div><div class="blob blob-2"></div><div class="blob blob-3"></div></div>
 <div class="noise"></div>
-<header>
+<header class="s401-header">
   <div class="header-left">
-    <div id="bLogoRow"><div><b id="hPemda">SATRIA <span style="display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 10px;border-radius:9999px;background:linear-gradient(135deg,#0F766E,#0891B2);color:#fff;font-size:10px;font-weight:800;letter-spacing:0.08em;vertical-align:middle;box-shadow:0 2px 8px rgba(15,118,110,.25)">NEXT · 4.0.0</span></b><div id="hSub"><span style="font-weight:600;letter-spacing:-0.01em">Government work, in flow.</span> <span style="opacity:.6;margin:0 6px">•</span> <span style="font-size:11px;opacity:.8">Simple • Connected • Accountable</span> <span style="opacity:.6;margin:0 6px">•</span> <span style="font-size:11px">Multi OPD • Multi Tahun</span></div></div></div>
+    <button type="button" id="satriaMobileMenuToggle" class="s401-icon-button satria-mobile-menu-button no-print" aria-controls="s401-sidebar" aria-expanded="true" aria-label="Sembunyikan sidebar" title="Sembunyikan sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M12 9h5M12 13h5"/></svg></button>
+    <div id="bLogoRow"><div><b id="hPemda">SATRIA <span style="display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 10px;border-radius:9999px;background:linear-gradient(135deg,#0F766E,#0891B2);color:#fff;font-size:10px;font-weight:800;letter-spacing:0.08em;vertical-align:middle;box-shadow:0 2px 8px rgba(15,118,110,.25)">NEXT · 4.0.1</span></b><div id="hSub"><span style="font-weight:600;letter-spacing:-0.01em">Government work, in flow.</span> <span style="opacity:.6;margin:0 6px">•</span> <span style="font-size:11px;opacity:.8">Simple • Connected • Accountable</span> <span style="opacity:.6;margin:0 6px">•</span> <span style="font-size:11px">Multi OPD • Multi Tahun</span></div></div></div>
   </div>
-  <div class="header-right row"><button type="button" class="satria-cloud-btn" id="satriaCloudOpen" title="Konfigurasi autentikasi dan sinkronisasi Supabase">☁ Supabase</button><span id="satriaCloudSyncIndicator" class="satria-sync-indicator" role="status" aria-live="polite" title="Belum login ke cloud" data-kind="muted">Belum login ke cloud</span>
-    <div class="control-group"><label>User <select id="selUser" title=""></select></label></div>
-    <div class="control-group"><label>Tahun <select id="selTahun"><option value="2026" selected="">2026</option></select></label></div>
-    <div class="control-group"><label>OPD <select id="selOpd" title="Pilih OPD untuk memfilter data aplikasi."><option value="all" selected="">Semua OPD</option><option value="o1">OPD DEMO</option></select></label></div>
-    <span id="dirty" title="Penyimpanan lokal dan backup file adalah dua hal berbeda" style="background: rgba(15, 118, 110, 0.14); color: rgb(15, 118, 110);">✔ Tidak ada perubahan baru</span>
-    <div class="control-group"><label>💾 <select id="selEngine"><option value="dexie">IndexedDB (Dexie)</option><option value="memory">Memori sesi</option></select></label></div>
-    <button type="button" class="theme-btn" id="themeToggle" title="Mode siang/malam">◐</button>
-    <button data-act="export">⬇ Backup</button>
-    <button type="button" id="scPlatformQuick" hidden>Control Center</button><button type="button" id="scLogoutQuick" hidden>Keluar</button>
+  <button type="button" id="s401-controls-toggle" class="s401-context-toggle no-print" aria-expanded="false" aria-controls="s401-scope s401-tools"><span>Konteks &amp; akun</span><span aria-hidden="true">⌄</span></button>
+  <div class="header-right row">
+    <div class="s401-tools" id="s401-tools">
+      <button type="button" class="satria-cloud-btn" id="satriaCloudOpen" title="Konfigurasi autentikasi dan sinkronisasi Supabase">☁ Supabase</button><span id="satriaCloudSyncIndicator" class="satria-sync-indicator" role="status" aria-live="polite" title="Belum login ke cloud" data-kind="muted">Belum login ke cloud</span>
+      <button type="button" class="theme-btn" id="themeToggle" title="Mode terang/gelap" aria-label="Mode terang atau gelap">◐</button>
+      <button type="button" data-act="export">⬇ Backup</button>
+      <button type="button" id="scPlatformQuick" hidden>Control Center</button><button type="button" id="scLogoutQuick" hidden>Keluar</button>
+    </div>
+    <div class="s401-scope" id="s401-scope">
+      <div class="control-group"><label>Akun <select id="selUser" title=""></select></label></div>
+      <div class="control-group"><label>Tahun <select id="selTahun"><option value="2026" selected="">2026</option></select></label></div>
+      <div class="control-group"><label>OPD <select id="selOpd" title="Pilih OPD untuk memfilter data aplikasi."><option value="all" selected="">Semua OPD</option><option value="o1">OPD DEMO</option></select></label></div>
+      <div class="control-group"><label>Penyimpanan <select id="selEngine"><option value="dexie">IndexedDB (Dexie)</option><option value="memory">Memori sesi</option></select></label></div>
+      <span id="dirty" title="Penyimpanan lokal dan backup file adalah dua hal berbeda" style="background: rgba(15, 118, 110, 0.14); color: rgb(15, 118, 110);">✔ Tidak ada perubahan baru</span>
+    </div>
   </div>
 </header>
-<nav id="nav" aria-label="Navigasi utama SATRIA"><a href="#dash" class="on" data-icon="dash">Ringkasan Utama</a><a href="#paket" class="" data-icon="paket">Paket Pengadaan</a><a href="#dok" class="" data-icon="dok">Dokumen Pengadaan</a><a href="#lap" class="" data-icon="lap">Laporan dan Analisis</a><a href="#panduan" class="" data-icon="panduan">Panduan Penggunaan</a><a href="#chat" class="" data-icon="chat">Asisten SATRIA</a></nav>
+<aside id="s401-sidebar" aria-label="Ruang kerja SATRIA" class="no-print">
+  <div class="s401-brand">
+    <img src="./icon-192.png" alt="" width="40" height="40">
+    <div class="s401-brand-name"><b>SATRIA NEXT</b><small>Pengadaan terintegrasi</small></div>
+    <button type="button" id="s401-drawer-close" class="s401-icon-button" aria-label="Tutup menu" title="Tutup menu">×</button>
+  </div>
+  <button type="button" class="s401-search" data-s4-action="palette-open" aria-label="Cari menu dan paket (Ctrl atau Cmd + K)" title="Cari menu dan paket">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><span>Cari menu &amp; paket</span><kbd>⌘ K</kbd>
+  </button>
+  <nav id="nav" aria-label="Navigasi utama SATRIA"><a href="#dash" class="on" data-icon="dash">Ringkasan Utama</a><a href="#paket" class="" data-icon="paket">Paket Pengadaan</a><a href="#dok" class="" data-icon="dok">Dokumen Pengadaan</a><a href="#lap" class="" data-icon="lap">Laporan dan Analisis</a><a href="#panduan" class="" data-icon="panduan">Panduan Penggunaan</a><a href="#chat" class="" data-icon="chat">Asisten SATRIA</a></nav>
+  <div class="s401-sidefoot"><span class="s401-side-dot"></span><span>SATRIA NEXT · 4.0.1</span></div>
+</aside>
+<button type="button" id="s401-backdrop" class="no-print" aria-label="Tutup menu navigasi" tabindex="-1" hidden></button>
+<div class="s401-breadcrumb no-print" id="s401-breadcrumb" aria-label="Lokasi halaman"><span>Ringkasan Utama</span></div>
+
 <main id="main" tabindex="-1"><section class="card" aria-live="polite" style="max-width:900px;margin:26px auto"><h2>Memuat Ringkasan Utama SATRIA…</h2><p class="mut">Data Dashboard dihitung setelah paket dan Bank RUP dimuat. Pagu RUP, penggunaan terhitung, penetapan, dan realisasi pembayaran merupakan indikator yang berbeda.</p></section></main>
-<footer class="satria-global-footer no-print"><div class="foot-brand"><b>SATRIA NEXT</b><span>Integrated Government Intelligence Platform</span><span style="font-size:10px;opacity:.8">NEXT · 4.0.0</span></div><div class="foot-links"><span>Smart • Adaptive • Transparent • Responsive • Integrated • Accountable</span><span style="opacity:.4">|</span><span>Generated by SATRIA Framework</span></div></footer>
+<footer class="satria-global-footer no-print"><div class="foot-brand"><b>SATRIA NEXT</b><span>Integrated Government Intelligence Platform</span><span style="font-size:10px;opacity:.8">NEXT · 4.0.1</span></div><div class="foot-links"><span>Smart • Adaptive • Transparent • Responsive • Integrated • Accountable</span><span style="opacity:.4">|</span><span>Generated by SATRIA Framework</span></div></footer>
 <div id="toast"></div>
 <link rel="stylesheet" href="./frontend/refactor/css/03-dpp-control-panel.css" data-satria-refactor="style">
 <style id="satria352-dpp-controls"></style>
@@ -326,4 +347,6 @@ window.SATRIA_EMBEDDED_SUPABASE_CONFIG = {"url":"https://umccafupxnqlrlzprqeu.su
 <link rel="stylesheet" href="./frontend/satria-combined-ux.css">
 <link rel="stylesheet" href="./frontend/satria-v4-workspace.css">
 <script src="./frontend/satria-v4-workspace.js"></script>
+<link rel="stylesheet" href="./frontend/satria-enterprise-401.css">
+<script src="./frontend/satria-enterprise-401.js"></script>
 </body></html>
