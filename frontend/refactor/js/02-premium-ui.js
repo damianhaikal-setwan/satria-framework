@@ -57,7 +57,7 @@
       top.parentNode.insertBefore(topRow, top); topRow.appendChild(top); topRow.appendChild(iconDiv);
       if(!k.querySelector('.kpi-foot')){
         const foot=document.createElement('div'); foot.className='kpi-foot';
-        foot.innerHTML='<span class="kpi-dot"></span> sinkron realtime • Kapuas Hulu';
+        foot.innerHTML='<span class="kpi-dot"></span> Berdasarkan data SATRIA terakhir dimuat';
         k.appendChild(foot);
       }
     });

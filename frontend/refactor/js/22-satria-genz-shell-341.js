@@ -15,7 +15,7 @@
    });
   }
   const btn=document.querySelector('#satriaMobileMenuToggle');
-  if(btn){btn.setAttribute('aria-label','Buka atau tutup menu navigasi SATRIA');}
+  if(btn&&!document.documentElement.dataset.satriaEnterprise){btn.setAttribute('aria-label','Buka atau tutup menu navigasi SATRIA');}
   document.title='SATRIA NEXT '+(document.querySelector('meta[name="satria-release-version"]')?.content || "3.0.59.53")+' | '+(routeNames[page]||'Integrated Government Intelligence Platform');
  };
  window.addEventListener('hashchange',apply);
