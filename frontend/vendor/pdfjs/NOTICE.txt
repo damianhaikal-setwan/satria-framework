@@ -1,0 +1,4 @@
+PDF.js 5.6.205 (legacy build), copyright Mozilla Foundation and contributors.
+Apache License 2.0, see LICENSE. Unmodified distributed pdf.min.mjs and pdf.worker.min.mjs from the installed pdfjs-dist package.
+Repository: https://github.com/mozilla/pdf.js
+Used only for local text extraction from user-selected files. No automatic upload, PDF display, or external font resources are requested by SATRIA.
