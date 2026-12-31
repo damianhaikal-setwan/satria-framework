@@ -1,0 +1,37 @@
+'use strict';
+// Synthetic event/DOM fixture for UI logic and session race; not layout testing.
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const C=require('../frontend/satria-idp-core.js'),R=require('../frontend/satria-idp-readers.js');
+let host={innerHTML:'',replaceChildren(){this.innerHTML=''},querySelector(){return null}},current={key:'user|o1|2026|p1',id:'p1',opd:'o1',baseline:{rup:'12345678',nama:'Paket Uji',tahun:2026,masaHk:null,lokasiPengiriman:''},canApply:true,hpsSource:'HPS rincian'};
+let commits=0,events={},confirmYes=true,downloads=[];
+const window={SATRIA_IDP_CORE:C,SATRIA_IDP_READERS:{...R},document:{getElementById:id=>id==='satria-idp-host'?host:null,createElement:()=>({click(){downloads.push(this.download)},remove(){}}),body:{append(){}}},addEventListener:(k,f)=>events[k]=f,confirm:()=>confirmYes,SATRIA_V4:{idpCommit:(expected,key,docs,verified)=>{assert(C.canFill(C.compare(docs,expected.baseline).find(r=>r.key===key),docs,expected.baseline,verified));commits++;current.baseline={...current.baseline,[key]:C.compare(docs,expected.baseline).find(r=>r.key===key).value};return true}}};
+const ctx={window,console,Blob,URL,TextEncoder,setTimeout,clearTimeout,Date};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'../frontend/satria-idp-ui.js'),'utf8'),ctx);
+const mount=()=>window.SATRIA_IDP.mount(()=>current);
+const click=(action,extra={})=>host.onclick({target:{closest:()=>({dataset:{idpAction:action,...extra}})},preventDefault(){},stopPropagation(){}});
+const change=(t)=>host.onchange({target:t,stopPropagation(){}});
+const input=v=>host.oninput({target:{id:'idp-paste',value:v},stopPropagation(){}});
+const wait=()=>new Promise(resolve=>setTimeout(resolve,30));
+(async()=>{
+ mount();assert(host.innerHTML.includes('Mulai pemeriksaan'));assert(!host.innerHTML.includes('idp-file'));
+ click('open');assert(host.innerHTML.includes('idp-file'));
+ change({id:'idp-paste-type',value:'kak',dataset:{}});
+ input('Kode RUP: 12345678\nNama paket: Paket Uji\nMasa pelaksanaan: 12 hari kerja\nLokasi penyerahan: <img src=x onerror=alert(1)>');
+ click('paste');await wait();assert(host.innerHTML.includes('12 hari kerja'));assert(host.innerHTML.includes('&lt;img'));assert(!host.innerHTML.includes('<img src=x'));
+ click('apply',{idpKey:'masaHk'});assert.equal(commits,0);
+ change({dataset:{idpVerify:'masaHk'},checked:true});
+ confirmYes=false;click('apply',{idpKey:'masaHk'});assert.equal(commits,0);
+ confirmYes=true;current.baseline={...current.baseline,pagu:500000};click('apply',{idpKey:'masaHk'});assert.equal(commits,0);assert(host.innerHTML.includes('Data paket berubah'));change({dataset:{idpVerify:'masaHk'},checked:true});click('apply',{idpKey:'masaHk'});assert.equal(commits,1);assert.equal(current.baseline.masaHk,12);
+ click('apply',{idpKey:'masaHk'});assert.equal(commits,1);
+ click('report');click('csv');assert.equal(downloads.length,2);assert(downloads[0].endsWith('.json'));assert(downloads[1].endsWith('.csv'));
+ current={...current,key:'user|o1|2026|p2',id:'p2'};mount();assert(!host.innerHTML.includes('Paket Uji')&&!host.innerHTML.includes('12 hari kerja'));
+ click('open');let finish;
+ window.SATRIA_IDP_READERS.readFile=()=>new Promise(resolve=>finish=resolve);
+ change({id:'idp-file',files:[{name:'private.txt'}],dataset:{}});
+ assert(host.innerHTML.includes('Sedang membaca'));
+ current=null;events['satria:cloud-session-reset']();finish({name:'private.txt',format:'txt',text:'Nama paket: Private'});await wait();
+ assert.equal(host.innerHTML,'');
+ current={key:'viewer|o1|p1',id:'p1',opd:'o1',baseline:{rup:'12345678',nama:'Paket Uji',tahun:2026,masaHk:null},canApply:false};
+ mount();click('open');assert(host.innerHTML.includes('hanya dapat membandingkan'));
+ console.log('PASS local UI: open/paste/escaping, verify before confirm, no reapply, JSON+CSV, per-context draft wipe, async logout race, view-only indication.');
+})().catch(e=>{console.error(e);process.exitCode=1});

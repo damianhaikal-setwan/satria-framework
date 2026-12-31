@@ -25,7 +25,7 @@ for(const id of ['nav','s401-sidebar','satriaMobileMenuToggle','s401-controls-to
  assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id+' must be unique');
 }
 assert(html.includes('data-s4-action="palette-open"'));
-assert(html.includes('content="4.0.1"'));assert(sw.includes('satria-v4.0.1-'));
+const release=JSON.parse(read('manifest.json')).description.match(/SATRIA NEXT ([0-9.]+)/)[1];assert(html.includes('content="'+release+'"'));assert(sw.includes('satria-v'+release+'-'));
 for(const f of ['frontend/satria-enterprise-401.js','frontend/satria-enterprise-401.css','frontend/fonts/Inter-400Regular.woff','frontend/fonts/Inter-700Bold.woff','frontend/fonts/Inter-OFL.txt']){
  assert(fs.existsSync(path.join(root,f)));assert(sw.includes('"./'+f+'"'),'PWA missing '+f);
 }
