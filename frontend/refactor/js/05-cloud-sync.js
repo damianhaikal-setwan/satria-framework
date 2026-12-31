@@ -1064,7 +1064,7 @@
   }
   document.addEventListener('DOMContentLoaded',()=>{});
   const openBtn=document.getElementById('satriaCloudOpen')||document.createElement('button');openBtn.type='button';openBtn.className='satria-cloud-btn';openBtn.id='satriaCloudOpen';openBtn.textContent='☁ Supabase';openBtn.title='Konfigurasi autentikasi dan sinkronisasi Supabase';
-  const headerRight=document.querySelector('header .header-right');if(headerRight)headerRight.insertBefore(openBtn,headerRight.firstChild);
+  const headerRight=document.getElementById('s401-tools')||document.querySelector('header .header-right');if(headerRight&&openBtn.parentElement!==headerRight)headerRight.insertBefore(openBtn,headerRight.firstChild);
   openBtn.addEventListener('click',open);syncIndicator('Belum login ke cloud','muted');
   window.addEventListener('online',()=>{if(member){autoRetryAttempt=0;remoteRetryAttempt=0;remoteRetryNotBefore=0;lastVersionCheck=0;if(autoRetryTimer){clearTimeout(autoRetryTimer);autoRetryTimer=null}if(S.dirty&&!conflictActive)requestAutosave('browser-online');void checkRemoteVersion();if(!cloudStateReady)void pull().then(async()=>{if(cloudStateReady){await recoverPending();startRealtime()}})}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member){void checkRemoteVersion();if(remoteNoticePending)scheduleRemoteRefresh();if(S.dirty&&!conflictActive)requestAutosave('tab-visible')}});
