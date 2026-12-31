@@ -1,3 +1,7 @@
+# SATRIA NEXT 4.2.0 — Intelligent Compliance Engine
+
+Kandidat rilis 31 Desember 2026. Matriks reviu & evaluasi pada Pusat Dokumen, profil PL konstruksi/JKK/E-Purchasing, perbandingan sumber IDP, sinyal data, tautan modul asli, catatan sesi opsional dan ekspor HTML A4/CSV/JSON. Tidak ada migrasi SQL atau perubahan Edge Function. Bukan putusan kepatuhan; UAT browser/staging dan verifikasi regulasi wajib. Lihat [panduan 4.2.0](PANDUAN-UPDATE-4.2.0.md) dan [QA](docs/LAPORAN-UJI-4.2.0.txt).
+
 # SATRIA NEXT 4.1.0 — Intelligent Document Processing
 
 Kandidat rilis 31 Desember 2026. Pengembangan lanjutan dari 4.0.1: Pusat Dokumen kini memiliki ekstraksi PDF teks/DOCX/TXT dan tempel teks, perbandingan 14 isian, verifikasi pengguna, catatan JSON/CSV, dan pengisian eksplisit dua kolom persiapan kosong dengan guard. Mesin lokal berbasis pola, bukan OCR atau LLM eksternal. Header diperbaiki, KPI/legenda terhubung daftar paket, notifikasi instalasi PWA non-mengambang. Tidak ada migrasi SQL/Edge Function baru. Lihat [panduan 4.1.0](PANDUAN-UPDATE-4.1.0.md) dan laporan uji sebelum deployment.
