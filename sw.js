@@ -1,6 +1,16 @@
 /* SATRIA PWA: network-first, precache all refactored assets for offline use. */
-const CACHE_NAME = 'satria-v4.0.1-pbj-2026-20261112-combined-p0p3-opt5-stability6-scope7-trash8-rel9-integrity10-rup-trash-fix2-nego-status1-smart-sync1-paket-sub2-stage-filter1-table-card1-doc-context1-followup1-contract-filter2-adaptive-p0p2-20261211-ui3-follow-color-unified-sa1-commercial-rc3-isolasi-opd-20261216-user-management4-dialog-audit-guide1-v4-workspace-20261228-enterprise-ui-20261231';
+const CACHE_NAME = 'satria-v4.1.0-pbj-2026-20261112-combined-p0p3-opt5-stability6-scope7-trash8-rel9-integrity10-rup-trash-fix2-nego-status1-smart-sync1-paket-sub2-stage-filter1-table-card1-doc-context1-followup1-contract-filter2-adaptive-p0p2-20261211-ui3-follow-color-unified-sa1-commercial-rc3-isolasi-opd-20261216-user-management4-dialog-audit-guide1-v4-workspace-20261228-enterprise-ui-20261231-idp-local-410';
 const APP_ASSETS = [
+  "./frontend/satria-idp-core.js",
+  "./frontend/satria-idp-readers.js",
+  "./frontend/satria-idp-ui.js",
+  "./frontend/satria-idp.css",
+  "./frontend/satria-ui-410.css",
+  "./frontend/vendor/pdfjs/pdf.min.mjs",
+  "./frontend/vendor/pdfjs/pdf.worker.min.mjs",
+  "./frontend/vendor/pdfjs/LICENSE",
+  "./frontend/vendor/pdfjs/NOTICE.txt",
+
   "./frontend/satria-guide.js",
   "./frontend/satria-guide.css",
   "./",

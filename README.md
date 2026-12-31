@@ -1,3 +1,7 @@
+# SATRIA NEXT 4.1.0 — Intelligent Document Processing
+
+Kandidat rilis 31 Desember 2026. Pengembangan lanjutan dari 4.0.1: Pusat Dokumen kini memiliki ekstraksi PDF teks/DOCX/TXT dan tempel teks, perbandingan 14 isian, verifikasi pengguna, catatan JSON/CSV, dan pengisian eksplisit dua kolom persiapan kosong dengan guard. Mesin lokal berbasis pola, bukan OCR atau LLM eksternal. Header diperbaiki, KPI/legenda terhubung daftar paket, notifikasi instalasi PWA non-mengambang. Tidak ada migrasi SQL/Edge Function baru. Lihat [panduan 4.1.0](PANDUAN-UPDATE-4.1.0.md) dan laporan uji sebelum deployment.
+
 # SATRIA NEXT 4.0.1 — Modern Enterprise UI & Design System
 
 **Kandidat rilis 31 Desember 2026.** Antarmuka baru berkelompok, sidebar ringkas/drawer, konteks akun responsif, font Inter lokal, Command Center dan design system. Mesin transaksi, data, hak akses, template cetak dan Supabase versi 4.0.0 tetap dipertahankan; tidak ada SQL atau Edge Function baru. Lihat [Panduan Update 4.0.1](PANDUAN-UPDATE-4.0.1.md), [QA](docs/LAPORAN-UJI-4.0.1.txt), dan [Roadmap 4.1–4.5](docs/ROADMAP-4.1-4.5.md). Pengujian browser serta staging nyata tetap harus dilakukan sebelum produksi.

@@ -1,5 +1,5 @@
 {
-  "file_count": 117,
+  "file_count": 126,
   "files": {
     "_headers": {
       "bytes": 33,
@@ -142,8 +142,8 @@
       "sha256": "a97afcc635b2ef663c637179d08ed8df046f5a2e6e7ef003ba4be98e02123110"
     },
     "frontend/refactor/js/01-app-core.js": {
-      "bytes": 364118,
-      "sha256": "5e0a0c0088f7f5cbc35fa039699043651f19b55975804a8463faa13e8990d572"
+      "bytes": 364114,
+      "sha256": "0704e860f6bf8317c689c0c5eef52ba3735f507042440718adc667665cc0e09c"
     },
     "frontend/refactor/js/02-premium-ui.js": {
       "bytes": 3610,
@@ -154,8 +154,8 @@
       "sha256": "7a24a4b4413dce694c842011022c56484e8deb88be18393d66b2182b3a27276a"
     },
     "frontend/refactor/js/05-cloud-sync.js": {
-      "bytes": 83405,
-      "sha256": "9fe8656337e6d4751d05e4f12d7e0061659e4d309df641e4c9498fcee3a32033"
+      "bytes": 83481,
+      "sha256": "72d66bec8f5c110283369aca0df1ee96db0a839b922b08260662472910ba2b65"
     },
     "frontend/refactor/js/06-pwa-startup.js": {
       "bytes": 2953,
@@ -262,8 +262,8 @@
       "sha256": "1fa192cfaf023d74b9662c4347b32ac4744eb22a7da9b083dde8bb41e56e10d0"
     },
     "frontend/refactor/js/32-satria-exec-brief-327.js": {
-      "bytes": 26102,
-      "sha256": "4b872d1b362882a580f90822173d383d1ea8a4f21c224971a01194c730e0e3cb"
+      "bytes": 26094,
+      "sha256": "6f93f5f0771bfc7e064579a4d194f96825bb5446c94ad65fbfbb4b9194726551"
     },
     "frontend/refactor/js/33-satria-human-first-flow-20261103.js": {
       "bytes": 6427,
@@ -274,8 +274,8 @@
       "sha256": "76fb08f5825a859c6668b54d55fc5764296611fce132cc40ba173a5e4bfa16a8"
     },
     "frontend/refactor/js/35-satria-brief-hotfix-329-script.js": {
-      "bytes": 26131,
-      "sha256": "7c5bd4313cf07f8c3c360e140616e8f320c8aee999d7fbd9f3d55c67b507bc5f"
+      "bytes": 26123,
+      "sha256": "489c40908687f76659b4302b440e7795d0a26bd0f6d0b35dc2ce22453b836291"
     },
     "frontend/refactor/maintenance/care-center.css": {
       "bytes": 5494,
@@ -338,8 +338,8 @@
       "sha256": "01c2d707158557a2262f3fd33fa2ca367b733921fd286b671803048812ed03d5"
     },
     "frontend/satria-guide.js": {
-      "bytes": 10183,
-      "sha256": "484768f4f593472b6afc8842ef2d438e9138fd5cd6fab053cc3a552935d610d2"
+      "bytes": 10904,
+      "sha256": "2f497414019ab12de287333c723552658c537485401ede09bf5e373145800918"
     },
     "frontend/satria-hps-generator.css": {
       "bytes": 1210,
@@ -348,6 +348,22 @@
     "frontend/satria-hps-generator.js": {
       "bytes": 21039,
       "sha256": "7fa0af1b8815260d42e85292dc60688f51a6217796259d6024c8b3c827fcd51d"
+    },
+    "frontend/satria-idp-core.js": {
+      "bytes": 9738,
+      "sha256": "be9d51e5f14dfd9de8dbade4b0ed4eef086336aff21d14759a278c11a094efc2"
+    },
+    "frontend/satria-idp-readers.js": {
+      "bytes": 9916,
+      "sha256": "8adb74ba358af1d81e5574d6307aa9d945d064c56ba7608eb69e7e7857c99626"
+    },
+    "frontend/satria-idp-ui.js": {
+      "bytes": 15515,
+      "sha256": "1f52a7e0fd0b18dbb0487a59c780a67ebb7c4455c8a2a3cf9f91a0d92b651220"
+    },
+    "frontend/satria-idp.css": {
+      "bytes": 5616,
+      "sha256": "777ad5d3f05c5ef7795ee5a74e43afe8365773d45601e2b4ccb5e85e1312b126"
     },
     "frontend/satria-jkk-core.js": {
       "bytes": 11830,
@@ -374,8 +390,8 @@
       "sha256": "06705cb14b167a78476b11426c7a430469b178b80aec16a16d5d4ae260419207"
     },
     "frontend/satria-next4.js": {
-      "bytes": 24398,
-      "sha256": "609a6d5806d6ce45051fabbf3424377c205b41ff9c4ccdeff8628fa1ea3a4b8a"
+      "bytes": 24394,
+      "sha256": "bccf52f706199f6e67127902e43a9dd19a5bd23c75fd068349eaff4c9cb2261b"
     },
     "frontend/satria-operational-integrity.js": {
       "bytes": 4641,
@@ -437,17 +453,37 @@
       "bytes": 1737,
       "sha256": "8e0bd4257ae29007d65be2efcdd119f1bcc7928c222def67e1925c50bf0d6f26"
     },
+    "frontend/satria-ui-410.css": {
+      "bytes": 4026,
+      "sha256": "fe5a33b4298ab74b6e25ea28cb9880651eadd44ffa8f4fb1d61282ed24bcdcd7"
+    },
     "frontend/satria-v4-workspace.css": {
       "bytes": 11350,
       "sha256": "ca19df6f5f9e069023f05d09c708f89b8ac6fe9a899a6322d71f516ae57f6aca"
     },
     "frontend/satria-v4-workspace.js": {
-      "bytes": 32685,
-      "sha256": "9e252102495e1f87bd3f453e37cbe42a9ac1c559c385fb957c38a000e6583de6"
+      "bytes": 37449,
+      "sha256": "bfa4b1b242b3ed5a708332137b3f04235a3feb507ae3ed4aab1982a355ecf65c"
     },
     "frontend/satria-view-performance.js": {
       "bytes": 24832,
       "sha256": "e9748371f1f6af6cedf135579baafb713818b5f82e34f2814394cfc5b23fbe21"
+    },
+    "frontend/vendor/pdfjs/LICENSE": {
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    "frontend/vendor/pdfjs/NOTICE.txt": {
+      "bytes": 402,
+      "sha256": "3c31e5578d3796da326dbcf2c0a7866bbeeb3115f2feb7e572f82bd6697d9e37"
+    },
+    "frontend/vendor/pdfjs/pdf.min.mjs": {
+      "bytes": 491666,
+      "sha256": "0d29c4871eff0b72f3896825f2673ddf7dfbccf815a7095a5d14f5aa68fab0e5"
+    },
+    "frontend/vendor/pdfjs/pdf.worker.min.mjs": {
+      "bytes": 1298206,
+      "sha256": "7fc442c268d107d656755252cf38c422a88e825b7f0caaac6a5f58364dff4179"
     },
     "icon-192.png": {
       "bytes": 3840,
@@ -458,16 +494,16 @@
       "sha256": "544daedeb0c67770bb512042401b428fa4d85dede12cdad5de5e9421352ce139"
     },
     "index.html": {
-      "bytes": 29168,
-      "sha256": "9f181f34606bd8bed9b74e072a14b49d145c96937f2291fa6c6abcc692e145e6"
+      "bytes": 29462,
+      "sha256": "e18dda26b203e59d6fdc363978055587a27ff924bc847e4bbec2c31072ca38fa"
     },
     "manifest.json": {
       "bytes": 830,
-      "sha256": "1d8f8a67617c6649c61ac8ae3a684feb314d0b71b3204d93ed20cd277a63f3b7"
+      "sha256": "2ae053059f66f54442b95860217600cca6355cf3efc2edf92177a8cec16f9898"
     },
     "sw.js": {
-      "bytes": 8259,
-      "sha256": "e9cb00d7c35eaab5f15ed13bc87bb61a7420425be72de8ba0432fdbdbbaa992c"
+      "bytes": 8611,
+      "sha256": "bc45133916f1fd14f4066dc1e9ac54234e3291a02b164e8851df82dc4c3afb69"
     }
   }
 }
