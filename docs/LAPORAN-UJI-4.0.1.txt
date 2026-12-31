@@ -1,0 +1,115 @@
+SATRIA NEXT 4.0.1 — QA lokal, 31 Desember 2026
+Basis: arsip 4.0.0 (SHA-256 82934cc93123e22198bacb3ec79ab9e1ef69661ccab317580fe8be4f2557baaa).
+
+1. REGRESI & UJI BARU NODE (data sintetis, source/VM)
+--- PASS test_strict_opd_isolation.cjs ---
+Strict OPD isolation static tests: 20/20 PASS
+
+--- PASS test_satria_pp_ecosystem_305956.cjs ---
+PASS: methods E-P/PL/Tender, calculation, safe references, workflow records, JSON/print export
+
+--- PASS test_multi_operator_followup.cjs ---
+PASS independent follow-up merge and conflict protection
+
+--- PASS test_pbj2026_policy.cjs ---
+PASS PBJ 2026: dates, transitions, direct procurement SPSE routing, catalogue distinction, HRS no fabrication, packet cap, award gate, SW assets
+
+--- PASS test_spse_selection_doc_305957.cjs ---
+PASS SPSE doc engine: 8 sections, price, eligibility, completeness, official attestation, injection escaping
+
+--- PASS test_smart_sync_engine.cjs ---
+PASS 10 concurrent sessions (shared and personal identities), follow-up merge/conflict, pending logout guard
+PASS Smart Sync: distinct-record rebase, same-record conflict, archive inventory, lost ACK, offline reload, account/scope isolation, duplicate-tab CAS, bounded debounce, single-flight check, SQL source contract
+
+--- PASS test_simple_login.cjs ---
+PASS RC2 routing: platform, authorized workspace, denied workspace, single and multiple memberships
+
+--- PASS test_cloud_session_race.cjs ---
+PASS cloud session races: stale pull, overlapping pull, pending delta, stale delta, nested trash guards
+
+--- PASS test_document_audit_334.js ---
+PASS Document QA 3.0.59.36: 15 registered types, matching ID, manual/automatic checks separated, no blocking draft confirmation, SW cache
+
+--- PASS test_commercial_workspace_guard.cjs ---
+PASS workspace link: no implicit write, active scope retained, explicit logged-out selection, invalid ID ignored
+
+--- PASS test_release_hardening.cjs ---
+PASS secure PWA cache allowlist, sensitive URL bypass, offline safety, shared CSS
+
+--- PASS test_backup_sync_and_restore.cjs ---
+PASS P1/P3: backup pending/clean, pemulihan simulasi valid/invalid/batal, retry online dan status sync tetap terjaga
+
+--- PASS test_jkk_konsultansi_konstruksi.cjs ---
+PASS: alur Excel 8 langkah, survei, data lama tetap utuh, klasifikasi RUP, relasi ID/OPD/tahun, filter metode, 42/8/12 kriteria, HPS, validasi, dokumen 10, escaping HTML.
+
+--- PASS test_sync_health_reporting.cjs ---
+PASS P4: observability pending/offline/conflict, audit read-only, identitas/token tidak bocor
+
+--- PASS test_rup_trash_exclusivity.cjs ---
+PASS Bank RUP: legacy snapshot, archive version/identity checks, restore allowance, SQL contract (not live PostgreSQL)
+
+--- PASS test_nego_ppn_rounding_inaproc_20261108.cjs ---
+PASS INAPROC: 449 × 4849 + PPN 11% = 2.416.693; per-unit 498,39; dokumen & penawaran cocok; penyedia lain dan data lama aman
+
+--- PASS test_operational_integrity.cjs ---
+PASS operational-integrity: 10 assertions groups, read-only, scope-in, RUP, winners, HPS, offers
+
+--- PASS test_service_worker_cache.cjs ---
+PASS SW: full precache, scoped cleanup, offline asset 404 not HTML, cloud bypass
+
+--- PASS test_procurement_core_stage3.cjs ---
+PASS Stage3: 1527 checks HPS, tax, offers, RUP references, module consistency, non-mutation, 500 differential iterations
+
+--- PASS test_rup_classification_305958.cjs ---
+PASS 3.0.59.58: JSON SiRUP data/aaData, no fabricated kind/method, source-safe updates, safe document routing.
+
+--- PASS test_package_owner_roster.cjs ---
+PASS roster scope, pagination, authorization, organization and session checks
+
+--- PASS test_sirup_dua_format_305959.cjs ---
+PASS 3.0.59.59: 3 codes match, full/compact parsed, Dikecualikan known, explicit enrichment, compact cannot erase types or fabricate location.
+
+--- PASS test_cloud_scope_fail_closed.cjs ---
+PASS scoped pull prevalidation, fail-closed roles/OPD/year, stale session, realtime guards
+
+--- PASS test_recovery_integrity_stage9.cjs ---
+PASS Stage 9: package/RUP position, HPS/doc snapshot, offer winner/position, nested items, conflicts, legacy archives, SQL contract
+
+--- PASS test_pbj2026_award_gate.cjs ---
+PASS PBJ 2026 award gate: item > HPS permitted, total HPS/pagu protected, no extra approval, no negotiated > listed
+
+--- PASS test_release_version_consistency_305953.cjs ---
+PASS unified SATRIA release labels 4.0.1
+
+--- PASS test_operator_studio_332.js ---
+PASS — Operator Studio: 4 operational modules, existing workflow bridges, scoped data, non-mutating UI, mobile, cache, accessibility, no approval
+
+--- PASS test_next4_foundation.js ---
+PASS — 45 inline scripts parse; scoped 360, design assets, roles, module render, reduced motion, PWA cache, read-only guard
+
+--- PASS test_v4_workspace.cjs ---
+PASS SATRIA 4.0: scoped models, fail-closed session, metrics, cancellation, NA, contextual JKK/SPSE/E-P documents, escaping, routes, no business mutation.
+
+--- PASS test_executive_briefing_visual_330.js ---
+PASS — Executive Briefing 4.1 visual route binding, EP/SPSE/combined/package charts, print, reduced motion, cache version
+
+--- PASS test_enterprise_401.cjs ---
+PASS 4.0.1: authorized anchor inventory, groups, role subsets, drawer, rail, filter controls, rerender, offline assets and fail-closed package search.
+
+31/31 scripts passed
+
+2. PEMERIKSAAN STATIS DAN BUILD
+PASS — tools/test_refactor_integrity.py: 34 JS dan 24 CSS refactor, urutan, sintaks, cache.
+PASS — tools/security_static_check.py: 27/27 assertion keamanan statis.
+PASS — semua skrip frontend/**/*.js dan sw.js: node --check.
+PASS — build deterministik: 117 file, 117/117 ukuran dan SHA-256 manifest cocok.
+PASS — HTML terurai, elemen nav/akun/TA/OPD/engine/sync/backup lama tetap tersedia dan ID UI baru unik.
+PASS — lexical balance CSS (kurung/komentar/string); bukan verifikasi browser/cascade.
+PASS — dua font Inter WOFF dapat dibaca FontTools; karakter yang diperlukan tersedia, lisensi OFL disertakan.
+PASS — seluruh berkas sumber baseline tetap ada; frontend/refactor/js/01-app-core.js, controller akses, seluruh supabase/** dan mesin kalkulasi/dokumen tidak diubah. Perubahan pada SATRIA NEXT4 hanya pencarian fail-closed/reset sesi; modul V4 hanya markup kelas kartu.
+PASS — data sintetis pada fixture DOM tidak berubah; pengelompokan hanya memindah tautan yang sudah dibuat guard. Tidak ada API backend baru.
+
+3. BROWSER DAN DEPLOYMENT
+BLOCKED — tools/test_enterprise_401_browser.py: launch Chromium exit 127, executable /usr/lib/chromium/chromium tidak ada. Uji disediakan untuk desktop 1440/1280/1024 dan mobile 768/390/320 px, navigasi, rail/drawer, context, pencarian, dark mode, peran dan pengecualian cetak, tetapi belum dieksekusi melewati tahap launch.
+Tidak ada screenshot nyata, verifikasi cascade/overflow/zoom/hasil cetak melalui browser, atau uji backend Supabase, RLS, Cloudflare Pages dan perangkat produksi dalam lingkungan ini. Lakukan UAT sesuai panduan. 
+Tidak ada migrasi SQL/Edge Function baru. Tidak melakukan push/deploy atau perubahan data produksi.
