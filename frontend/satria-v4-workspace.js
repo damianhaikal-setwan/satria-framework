@@ -141,7 +141,10 @@
   const roleLabel=()=>{if(root.SATRIA_CLOUD_CONFIGURED&&!context().ready)return 'Belum masuk / memuat data';const m=root.SATRIA_CLOUD_MEMBER;return m?.is_super_admin?'Super Admin':m?.membership_role==='admin'?'Admin OPD':m?.account_type==='ppkom'?'PPKom':cur()?.role||'Viewer';};
   const panel=(title,body,other='')=>'<section class="v4-panel"><div class="v4-panel-head"><h3>'+H(title)+'</h3>'+other+'</div>'+body+'</section>';
   const badge=(label,tone='neutral')=>'<span class="v4-badge '+tone+'">'+H(label)+'</span>';
-  const metric=(label,value,sub,tone='')=>'<div class="v4-metric '+tone+'"><span>'+H(label)+'</span><strong>'+H(value)+'</strong><small>'+H(sub)+'</small></div>';
+  const metric=(label,value,sub,tone='',drill='')=>{
+    const contents='<span>'+H(label)+'</span><strong>'+H(value)+'</strong><small>'+H(sub)+'</small>';
+    return drill?'<a class="v4-metric '+tone+' v41-drill" href="#workspace" data-v41-drill="'+H(drill)+'" aria-label="'+H(label+' — lihat paket')+'">'+contents+'<span class="v41-drill-link">Lihat paket →</span></a>':'<div class="v4-metric '+tone+'">'+contents+'</div>';
+  };
   const bar=(done,total)=>'<div class="v4-track" role="progressbar" aria-label="Indikator tercatat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct(done,total)+'"><span style="width:'+pct(done,total)+'%"></span></div>';
   const moneyMaybe=v=>v===null?'—':money(v);
   const go=(page,id,label,opts={})=>'<a class="v4-button '+(opts.primary?'primary':'')+'" href="'+H(route(page,id))+'" '+(opts.tab?'data-v4-tab="'+H(opts.tab)+'" ':'')+(opts.doc?'data-v4-doc="'+H(opts.doc)+'" ':'')+(opts.step?'data-v4-jkk="'+H(opts.step)+'" ':'')+'>'+H(label)+'</a>';
@@ -169,22 +172,22 @@
     const role=roleLabel(),roleActions=role==='Super Admin'||role==='Admin'?go('user',null,'Pengguna dan hak akses'):role==='Viewer'?go('lap',null,'Laporan dan Analisis'):go('kerja',null,'Ruang Kerja PP');
     const entries=Object.entries(stateLabel),tones=['#d59b28','#168b75','#238caa','#5679d0','#8794a8'];let angle=0;
     const stops=entries.map(([k],i)=>{const start=angle;angle+=a.count?a.counts[k]/a.count*360:0;return tones[i]+' '+start+'deg '+angle+'deg';}).join(',');
-    const doughnut='<div class="v4-donut-wrap"><div class="v4-donut" style="background:'+(a.count?'conic-gradient('+stops+')':'var(--v4-line)')+'"><div><strong>'+fmt(a.count)+'</strong><small>Paket aktif</small></div></div><div class="v4-legend">'+entries.map(([k,l],i)=>'<div><i style="background:'+tones[i]+'"></i><span>'+H(l)+'</span><b>'+fmt(a.counts[k]||0)+'</b></div>').join('')+'</div></div>';
+    const doughnut='<div class="v4-donut-wrap"><div class="v4-donut" style="background:'+(a.count?'conic-gradient('+stops+')':'var(--v4-line)')+'"><div><strong>'+fmt(a.count)+'</strong><small>Paket aktif</small></div></div><div class="v4-legend">'+entries.map(([k,l],i)=>'<a href="#workspace" data-v41-drill="'+H(k)+'"><i style="background:'+tones[i]+'"></i><span>'+H(l)+'</span><b>'+fmt(a.counts[k]||0)+'</b></a>').join('')+'</div></div>';
     const allStages=['planning','preparation','selection','contract','handover'];
     const stageTitles=['Perencanaan','Persiapan','Pemilihan','Kontrak','Serah terima'];
     const stageHtml=allStages.map((k,i)=>{const s=a.stages[k]||{label:stageTitles[i],done:0,total:0,packages:0};return '<div class="v4-stagebar"><div><b>'+H(s.label)+'</b><span>'+ (s.total?s.done+'/'+s.total+' indikator · '+s.packages+' paket':'Belum tercakup')+'</span></div>'+bar(s.done,s.total)+'</div>';}).join('');
     const task=attention.slice(0,6).map(x=>'<div class="v4-task"><div><a href="'+H(route('workspace',x.p.id))+'">'+H(x.p.nama||x.p.rup)+'</a><small>RUP '+H(x.p.rup||'—')+' · '+H(x.next.label)+'</small><p>'+H(x.next.checks.find(c=>!c.ok)?.label||'Periksa data')+'</p></div>'+go(x.next.target?.page||'workspace',x.p.id,'Tindak lanjuti',{...x.next.target})+'</div>').join('');
     return '<div class="v4-shell s401-dashboard no-print">'+hero('Command Center Pengadaan','Pantau data yang tersedia pada paket aktif dan lanjutkan pekerjaan tanpa mengisi ulang.',go('workspace',null,'Buka ruang kerja',{primary:true})+go('doccenter',null,'Pusat dokumen')+'<button type="button" class="v4-button" data-s4-action="palette-open">Cari menu</button>')+
-      '<div class="v4-kpis">'+metric('Paket aktif',fmt(a.count),'Semua jalur di filter aktif','blue')+metric('Alokasi pagu paket',money(a.allocation),'Jumlah alokasi paket, bukan pagu RUP unik','teal')+metric('HPS rincian tercatat',money(a.hps),a.hpsCount+' paket dengan HPS','violet')+metric('Perlu tindak lanjut',fmt(a.counts.attention),'Saran dari data, bukan keputusan resmi','warning')+'</div>'+
+      '<div class="v4-kpis">'+metric('Paket aktif',fmt(a.count),'Semua jalur di filter aktif','blue','all')+metric('Alokasi pagu paket',money(a.allocation),'Jumlah alokasi paket, bukan pagu RUP unik','teal','all')+metric('HPS rincian tercatat',money(a.hps),a.hpsCount+' paket dengan HPS','violet','hps')+metric('Perlu tindak lanjut',fmt(a.counts.attention),'Saran dari data, bukan keputusan resmi','warning','attention')+'</div>'+
       '<div class="v4-grid2">'+panel('Distribusi status paket',doughnut)+panel('Indikator siklus pengadaan',stageHtml+'<p class="v4-muted">Tidak termasuk indikator yang tidak tercakup dan paket dibatalkan.</p>')+'</div>'+
       '<div class="v4-grid2">'+panel('Prioritas kerja',task||noData(xs.length?'Tidak ada saran kelengkapan otomatis pada paket aktif. Tetap periksa bukti.':readyMessage()),go('workspace',null,'Lihat semua'))+panel('Ringkasan nilai tercatat','<div class="v4-finance">'+metric('Penetapan E-P tervalidasi',money(a.award),a.awardCount+' paket; bukan nilai kontrak')+metric('Nilai kontrak SPSE',money(a.contract),a.contractCount+' paket bernomor kontrak')+'</div><div class="v4-actions">'+go('finance',null,'Keuangan & Kontrak')+go('monitor',null,'Pusat Monitoring')+'</div><p class="v4-muted">Sumber nilai dan status dari SATRIA terakhir dimuat, bukan pembaruan langsung sistem resmi.</p>')+'</div>'+
       '<div class="v4-grid2">'+panel('Peringatan jadwal dan kontrak',alertHtml||noData('Tidak ada peringatan SPSE yang terdeteksi dari data aktif.'),go('monitor',null,'Monitoring'))+panel('Akses pekerjaan','<div class="v4-actions">'+roleActions+go('quality',null,'Kualitas Data')+go('panduan',null,'Panduan Penggunaan')+'</div><p class="v4-muted">Menu mengikuti peran akun. Aplikasi tidak mengubah hak akses, jadwal atau keputusan pengadaan.</p>')+'</div>'+
       '<div class="v4-legacy-caption"><h3>Analitik dan ringkasan rinci</h3><p>Dashboard asli, Bank RUP, laporan dan analisis tetap tersedia di bawah.</p></div></div>';
   }
-  let filter={query:'',kind:'all',status:'all',page:1},docFilter={query:'',kind:'all',status:'all',page:1},typesFilter='all';
+  let filter={query:'',kind:'all',status:'all',hps:'all',page:1},docFilter={query:'',kind:'all',status:'all',hps:'all',page:1},typesFilter='all';
   function rowList(xs,f,mode){
     const query=norm(f.query);
-    const filtered=xs.filter(x=>(f.kind==='all'||x.kind===f.kind)&&(f.status==='all'||x.status===f.status)&&(!query||[x.p.nama,x.p.rup,x.p.jenisPengadaan,O(x.p.opd).singkat,O(x.p.opd).nama].some(v=>norm(v).includes(query))));
+    const filtered=xs.filter(x=>(f.kind==='all'||x.kind===f.kind)&&(f.status==='all'||x.status===f.status)&&(f.hps!=='recorded'||x.hps!==null)&&(!query||[x.p.nama,x.p.rup,x.p.jenisPengadaan,O(x.p.opd).singkat,O(x.p.opd).nama].some(v=>norm(v).includes(query))));
     const size=12,pages=Math.max(1,Math.ceil(filtered.length/size));f.page=Math.max(1,Math.min(f.page,pages));
     const shown=filtered.slice((f.page-1)*size,f.page*size);
     return '<div class="v4-list-meta">'+filtered.length+' dari '+xs.length+' paket · halaman '+f.page+'/'+pages+'</div>'+
@@ -195,7 +198,7 @@
     const docs=mode==='docs',f=docs?docFilter:filter,xs=models();
     const options=(obj,v)=>Object.entries(obj).map(([k,l])=>'<option value="'+H(k)+'" '+(v===k?'selected':'')+'>'+H(l)+'</option>').join('');
     return '<div class="v4-shell no-print">'+hero(docs?'Pusat Dokumen':'Ruang Kerja Paket 360°',docs?'Pilih paket untuk menemukan generator yang sesuai.':'Pilih paket untuk melihat catatan, indikator, dan tindakan yang tersedia.',go(docs?'workspace':'doccenter',null,docs?'Ruang kerja':'Pusat dokumen')+go('dash',null,'Command Center'))+
-      '<section class="v4-panel"><div class="v4-filter"><label>Cari paket / kode RUP<input id="v4-query" value="'+H(f.query)+'" placeholder="Nama, RUP, OPD…" autocomplete="off"></label><label>Jalur<select id="v4-kind">'+options({all:'Semua jalur',...kindLabel},f.kind)+'</select></label><label>Status data<select id="v4-status">'+options({all:'Semua status',...stateLabel},f.status)+'</select></label><button type="button" data-v4-reset>Reset filter</button></div><div id="v4-rows">'+rowList(xs,f,mode)+'</div></section></div>';
+      '<section class="v4-panel"><div class="v4-filter"><label>Cari paket / kode RUP<input id="v4-query" value="'+H(f.query)+'" placeholder="Nama, RUP, OPD…" autocomplete="off"></label><label>Jalur<select id="v4-kind">'+options({all:'Semua jalur',...kindLabel},f.kind)+'</select></label><label>Status data<select id="v4-status">'+options({all:'Semua status',...stateLabel},f.status)+'</select></label>'+(!docs?'<label>HPS rincian<select id="v41-hps-filter">'+options({all:'Semua',recorded:'HPS tercatat'},f.hps)+'</select></label>':'')+'<button type="button" data-v4-reset>Reset filter</button></div><div id="v4-rows">'+rowList(xs,f,mode)+'</div></section></div>';
   }
   function detail(x){
     const p=x.p;
@@ -228,7 +231,7 @@
     const cards=rows.map(d=>'<article class="v4-doc-card"><small>'+H(d.group)+'</small><h4>'+H(d.label)+'</h4>'+badge(docStates[d.state],d.available?(d.state==='missing'||d.state==='manual'?'warning':d.state==='recorded'?'success':'info'):'neutral')+(d.missing?.length?'<details><summary>'+d.missing.length+' isian perlu diperiksa</summary><ul>'+d.missing.map(c=>'<li>'+H(c.label)+'</li>').join('')+'</ul></details>':'')+(d.manual?.length?'<p>'+d.manual.length+' pemeriksaan manual diperlukan.</p>':'')+(d.available?go(d.target.page,p.id,'Buka generator',{...d.target}):'<p>Gunakan dokumen resmi sesuai metode dan verifikasi pejabat.</p>')+'</article>').join('');
     return '<div class="v4-shell no-print" data-v4-package="'+H(p.id)+'">'+hero('Pusat Dokumen','Paket '+text(p.nama||p.rup)+' · RUP '+text(p.rup||'—')+' · '+kindLabel[x.kind],go('doccenter',null,'Ganti paket')+go('workspace',p.id,'Ruang kerja 360°',{primary:true}))+
       '<div class="v4-kpis">'+metric('Katalog kontekstual',fmt(all.length),'Daftar generator / model')+metric('Model tersedia',fmt(all.filter(d=>d.available).length),'Bukan dokumen final')+metric('Isian perlu dilengkapi',fmt(all.filter(d=>d.state==='missing').length),'Berdasarkan pemeriksaan yang ada')+metric('Pemeriksaan manual',fmt(all.filter(d=>d.state==='manual'||d.state==='module').length),'Tinjau di generator')+'</div>'+
-      '<section class="v4-panel"><div class="v4-panel-head"><h3>Pilihan dokumen</h3><label>Kelompok<select id="v4-doc-group"><option value="all">Semua</option>'+groups.map(g=>'<option value="'+H(g)+'" '+(g===typesFilter?'selected':'')+'>'+H(g)+'</option>').join('')+'</select></label></div><p class="v4-muted">Template adalah bantuan administrasi. Ketersediaan, isian lengkap dan cetakan bukan bukti penetapan atau kepatuhan. Pilih dokumen yang berlaku pada paket dan periksa sumber resmi.</p><div class="v4-doc-grid">'+(cards||noData(all.length?'Tidak ada dokumen dalam kelompok ini.':'Belum ada generator yang direkomendasikan untuk metode ini. Konfirmasi jenis, metode dan dokumen resmi.'))+'</div><div class="v4-actions">'+go('dok',p.id,'Buka studio dokumen asli')+evidenceLink(p)+'</div></section></div>';
+      '<div id="satria-idp-host" class="no-print"></div><section class="v4-panel"><div class="v4-panel-head"><h3>Pilihan dokumen</h3><label>Kelompok<select id="v4-doc-group"><option value="all">Semua</option>'+groups.map(g=>'<option value="'+H(g)+'" '+(g===typesFilter?'selected':'')+'>'+H(g)+'</option>').join('')+'</select></label></div><p class="v4-muted">Template adalah bantuan administrasi. Ketersediaan, isian lengkap dan cetakan bukan bukti penetapan atau kepatuhan. Pilih dokumen yang berlaku pada paket dan periksa sumber resmi.</p><div class="v4-doc-grid">'+(cards||noData(all.length?'Tidak ada dokumen dalam kelompok ini.':'Belum ada generator yang direkomendasikan untuk metode ini. Konfirmasi jenis, metode dan dokumen resmi.'))+'</div><div class="v4-actions">'+go('dok',p.id,'Buka studio dokumen asli')+evidenceLink(p)+'</div></section></div>';
   }
   function page(mode='work'){
     const id=S.ui.pid;
@@ -250,10 +253,21 @@
       const mode=currentList();if(!mode)return;
       const f=mode==='docs'?docFilter:filter;
       if(e.target.id==='v4-kind'){f.kind=e.target.value;f.page=1;updateRows();}
+      if(e.target.id==='v41-hps-filter'){f.hps=e.target.value==='recorded'?'recorded':'all';f.page=1;updateRows();}
       if(e.target.id==='v4-status'){f.status=e.target.value;f.page=1;updateRows();}
       if(e.target.id==='v4-doc-group'){typesFilter=e.target.value;render();}
     });
     root.document.addEventListener('click',e=>{
+      const drill=e.target.closest?.('[data-v41-drill]');
+      // Dashboard drill-down is a client filter only, never bypasses models()/scope.
+      if(drill&&S.ui.page==='dash'&&allowed('workspace')){
+        const action=drill.dataset.v41Drill;
+        if(action==='all'||action==='hps'||Object.hasOwn(stateLabel,action)){
+          filter={query:'',kind:'all',status:Object.hasOwn(stateLabel,action)?action:'all',hps:action==='hps'?'recorded':'all',page:1};
+          e.preventDefault();if(root.location.hash==='#workspace')render();else root.location.hash='#workspace';
+        }
+        return;
+      }
       const t=e.target.closest?.('a[data-v4-tab],a[data-v4-doc],a[data-v4-jkk],button[data-v4-page],button[data-v4-reset]');if(!t)return;
       if(t.tagName==='A'){
         const [pg,encoded]=t.getAttribute('href').slice(1).split('/');let id;try{id=decodeURIComponent(encoded)}catch(_){return;}
@@ -264,19 +278,59 @@
         if(root.location.hash===t.getAttribute('href')){e.preventDefault();render();}return;
       }
       const mode=currentList();if(!mode||S.ui.pid)return;const f=mode==='docs'?docFilter:filter;
-      if(t.hasAttribute('data-v4-reset')){Object.assign(f,{query:'',kind:'all',status:'all',page:1});render();}
+      if(t.hasAttribute('data-v4-reset')){Object.assign(f,{query:'',kind:'all',status:'all',hps:'all',page:1});render();}
       else {f.page+=t.dataset.v4Page==='next'?1:-1;updateRows();}
     });
     root.addEventListener('satria:cloud-session-reset',()=>{
-      filter={query:'',kind:'all',status:'all',page:1};docFilter={query:'',kind:'all',status:'all',page:1};typesFilter='all';root.SATRIA_V4_JKK_PENDING=null;
+      filter={query:'',kind:'all',status:'all',hps:'all',page:1};docFilter={query:'',kind:'all',status:'all',hps:'all',page:1};typesFilter='all';root.SATRIA_V4_JKK_PENDING=null;
       // Remove data from these views immediately as session is invalidated.
       const el=root.document.querySelector('#main .v4-shell');if(el)el.replaceChildren();
     });
+  }
+  // IDP obtains its context from exactly the same fail-closed package projection.
+  function idpContext(){
+    if(S.ui.page!=='doccenter'||!S.ui.pid||!allowed('doccenter')||typeof cur!=='function')return null;
+    const actor=cur();
+    if(!actor||actor.aktif===false||!['Admin','Operator','Viewer'].includes(actor.role))return null;
+    const c=context(),p=lookup(S.ui.pid);
+    if(!p)return null;
+    const m=root.SATRIA_CLOUD_MEMBER;
+    if(c.configured&&(!m||!c.ready||({admin:'Admin',operator:'Operator',viewer:'Viewer'})[c.role]!==actor.role))return null;
+    const bank=selectVisible(S.rupBank,c),financial=root.SATRIA_PL_INTEGRATION?.financial?.(p,bank)||{};
+    const kind=classify(p,financial.kind);
+    const effectiveLocation=text(p.lokasiPengiriman||O(p.opd).tempat||O(p.opd).alamat);
+    const baseline={rup:text(p.rup),nama:text(p.nama),tahun:Number(p.tahun),pagu:num(p.pagu)||null,
+      hps:financial.complete&&Number(financial.total)>0?Number(financial.total):null,hpsPPK:financial.ppk!=null&&Number(financial.ppk)>0?Number(financial.ppk):null,
+      jenis:text(p.jenisPengadaan),metode:text(p.spseMonitoring?.method||p.metodePemilihan),
+      program:text(typeof progOf==='function'?progOf(p):p.program),kegiatan:text(typeof kegOf==='function'?kegOf(p):p.kegiatan),subKeg:text(typeof subOf==='function'?subOf(p):p.subKeg||p.sub),lokasiPengiriman:effectiveLocation,masaHk:Number(p.masaHk)||null,
+      output:typeof outOf==='function'?text(outOf(p)):text(p.output)};
+    const sessionKey=JSON.stringify([c.configured,c.role,m?.id,m?.user_id,m?.organization_id,m?.org_id,actor.id||S.ui.user,c.year,c.opd,String(p.id),String(p.opd),baseline.rup,baseline.nama]);
+    const canApply=kind==='ep'&&!p.pemenangId&&!p.tglPenetapan&&!p.tglBahp&&['unknown','pending',''].includes(text(p.tindakLanjut?.status))&&typeof pemenang==='function'&&!pemenang(p)&&['Admin','Operator'].includes(actor.role)&&
+      typeof satriaHpsCanEdit==='function'&&satriaHpsCanEdit(p)&&allowed('paket');
+    return {key:sessionKey,id:String(p.id),opd:String(p.opd),baseline,canApply,hpsSource:financial.sourceLabel||'HPS rincian paket'};
+  }
+  function idpCommit(expected,key,docs,verified){
+    // Same mutation/sync path used by native package fields. Do not write identity,
+    // RUP, amount, accounting, dates, status, award, HPS, contract or method.
+    const now=idpContext();
+    if(!now||!now.canApply||now.key!==expected?.key||JSON.stringify(now.baseline)!==JSON.stringify(expected.baseline))return false;
+    const p=lookup(now.id),core=root.SATRIA_IDP_CORE;
+    if(!p||!core||!verified||!Array.isArray(docs)||docs.length>core.LIMITS.files||!['lokasiPengiriman','masaHk'].includes(key)||!core.empty(key,now.baseline[key]))return false;
+    const row=core.compare(docs,now.baseline).find(r=>r.key===key);
+    if(!core.canFill(row,docs,now.baseline,now.canApply))return false;
+    const value=row.value;
+    const valid=key==='masaHk'?Number.isInteger(value)&&value>0&&value<=366:core.normalize(key,value)===value;
+    if(!valid||typeof sync!=='function')return false;
+    p[key]=value;
+    sync('paket','Data paket: '+key+' (verifikasi dokumen 4.1)');
+    render();
+    return true;
   }
   function enhance(){
     // Preserve all legacy pages. Add a scoped shortcut to package and document views.
     const pg=S.ui.page,main=root.document.getElementById('main');
     if(!main)return;
+    try{root.SATRIA_IDP?.mount?.(idpContext);}catch(_){const el=root.document.getElementById('satria-idp-host');if(el)el.textContent='Pemeriksaan dokumen tidak dapat ditampilkan. Muat ulang aplikasi untuk mencoba lagi.';}
     if(['paket','jkk','spse','dok','kerja','satria360'].includes(pg)){
       const p=lookup(pg==='dok'?S.ui.dpid:S.ui.pid);
       if(p){const el=root.document.createElement('div');el.className='v4-context-links no-print';el.innerHTML=navActions(p);main.prepend(el);}
@@ -291,5 +345,5 @@
     }
   }
   if(root&&typeof root.document!=='undefined')bind();
-  return Object.freeze({selectVisible,assess,aggregate,classify,docDefs,dashboard,page,enhance,documentCatalog});
+  return Object.freeze({selectVisible,assess,aggregate,classify,docDefs,dashboard,page,enhance,documentCatalog,idpContext,idpCommit});
 });

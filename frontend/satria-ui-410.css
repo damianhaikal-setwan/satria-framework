@@ -1,0 +1,36 @@
+/* Refinements from deployed 4.0.1 screenshot. Existing controls/handlers remain. */
+@media screen{
+html[data-satria-enterprise="401"] header.s401-header{padding:8px var(--s401-space) 8px!important;row-gap:6px!important}
+html[data-satria-enterprise="401"] header.s401-header .s401-scope{padding-top:6px;gap:6px}
+html[data-satria-enterprise="401"] header.s401-header .s401-tools{gap:5px;flex-wrap:wrap}
+html[data-satria-enterprise="401"] header.s401-header .s401-scope .control-group{min-height:31px!important;padding:2px 6px!important}
+html[data-satria-enterprise="401"] header.s401-header .s401-scope select{height:27px!important;min-height:27px!important;font-size:12px!important}
+html[data-satria-enterprise="401"] header.s401-header #satriaSyncBadge{
+ position:static!important;inset:auto!important;z-index:auto!important;transform:none!important;box-shadow:none!important;font:700 11px var(--s401-font)!important;padding:5px 7px!important;max-width:100%;white-space:normal!important
+}
+html[data-satria-enterprise="401"] header.s401-header #satriaSyncBadge[hidden]{display:none!important}
+html[data-satria-enterprise="401"] #s401-sidebar .s401-search{font-size:12px!important;gap:6px!important}
+#s401-sidebar .s401-search span{font-size:12px!important}
+html[data-satria-enterprise="401"] .v41-drill{display:flex;flex-direction:column;text-decoration:none!important;cursor:pointer;color:var(--ink)!important;transition:border-color .15s ease,box-shadow .15s ease}
+html[data-satria-enterprise="401"] .v41-drill:hover{border-color:var(--s401-accent)!important;box-shadow:0 2px 10px #0e727b22}
+html[data-satria-enterprise="401"] .v41-drill-link{font-size:11px!important;color:var(--s401-accent)!important;font-weight:700;margin-top:3px}
+html[data-satria-enterprise="401"] .v4-legend>a{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:9px;align-items:center;color:var(--ink)!important;text-decoration:none!important;padding:7px 4px;border-radius:6px}
+html[data-satria-enterprise="401"] .v4-legend>a:hover{background:var(--card-2)}
+html[data-satria-enterprise="401"] .v4-legend>a i{display:inline-block;width:9px;height:9px;border-radius:4px}
+html[data-satria-enterprise="401"] .v4-legend>a span{font-size:13px;color:var(--mut)}
+html[data-satria-enterprise="401"] .v41-drill:focus-visible,html[data-satria-enterprise="401"] .v4-legend>a:focus-visible{outline:2px solid #149ea8;outline-offset:3px}
+html[data-satria-enterprise="401"] .v4-filter{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important}
+html[data-satria-enterprise="401"] #pwaInstallBanner{
+ position:static!important;transform:none!important;inset:auto!important;z-index:auto!important;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:7px;max-width:100%;width:auto!important;box-shadow:none!important;padding:9px 12px!important;margin:10px 0!important;border-radius:8px!important;color:var(--ink)!important;background:var(--card-2)!important;border:1px solid var(--bd)!important
+}
+html[data-satria-enterprise="401"] #pwaInstallBanner[hidden]{display:none!important}
+html[data-satria-enterprise="401"] #pwaInstallBanner button{background:#0e727b!important;color:#fff!important;border:1px solid #0e727b!important;min-height:30px;padding:5px 10px!important;font:700 12px var(--s401-font)!important}
+html[data-satria-enterprise="401"] #pwaInstallBanner #pwaDismissBtn{background:var(--card)!important;color:var(--ink)!important;border-color:var(--bd)!important}
+@media(min-width:1200px){
+html[data-satria-enterprise="401"] header.s401-header{grid-template-columns:minmax(175px,1fr) minmax(0,auto)!important}
+html[data-satria-enterprise="401"] header.s401-header .s401-tools button:not([hidden]){min-height:32px!important;padding:6px 9px!important}
+html[data-satria-enterprise="401"] header.s401-header #selUser{max-width:180px!important}
+html[data-satria-enterprise="401"] header.s401-header #selOpd{max-width:170px!important}
+html[data-satria-enterprise="401"] header.s401-header #selEngine{max-width:145px!important}
+}
+}

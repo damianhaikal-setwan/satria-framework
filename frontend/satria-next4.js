@@ -13,7 +13,7 @@
     monitor:['Pusat Monitoring','Peringatan tenggat dan pekerjaan yang perlu ditindaklanjuti'],
     finance:['Keuangan dan Kontrak','Pisahkan pagu, penetapan, kontrak, dan pembayaran'],
     quality:['Kualitas Data','Periksa konsistensi serta temuan administrasi'],
-    brief:['Executive Briefing 4.1','Analisis visual dan bahan rapat pimpinan'],
+    brief:['Executive Briefing','Analisis visual dan bahan rapat pimpinan'],
     dok:['Dokumen Pengadaan','Susun, pratinjau, dan cetak dokumen pengadaan'],
     lap:['Laporan dan Analisis','Analisis, filter, ekspor, dan laporan pengadaan'],
     master:['Data Master','Kelola referensi organisasi, pejabat, dan penyedia'],
