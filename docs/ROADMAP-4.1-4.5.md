@@ -3,7 +3,7 @@
 **Disusun 31 Desember 2026**  
 **Prinsip:** satu rancangan arsitektur, implementasi vertikal bertahap, satu kali input banyak output.
 
-Revisi 31 Desember 2026: 4.0.1 dilaporkan telah di-deploy. 4.1.0 adalah kandidat rilis IDP lokal tahap awal (PDF teks/DOCX/TXT, pembandingan dan verifikasi). OCR/LLM dan arsip persist lintas sesi belum termasuk. 4.2–4.5 masih rencana. Lanjutkan fase berikutnya setelah checklist UAT fase berjalan lulus, bukan seluruh rilis langsung ke produksi.
+Revisi 31 Desember 2026: 4.0.1 dilaporkan telah di-deploy. 4.1.0 adalah kandidat rilis IDP lokal tahap awal (PDF teks/DOCX/TXT, pembandingan dan verifikasi). OCR/LLM dan arsip persist lintas sesi belum termasuk. 4.1.0 dilaporkan berhasil di-push; 4.2.0 merupakan kandidat mesin pemeriksaan data, reviu dan evaluasi (profil PL konstruksi/JKK serta E-P). Verifikasi hukum, MDP dan UAT masih wajib. 4.3–4.5 masih rencana. Lanjutkan fase berikutnya setelah checklist UAT fase berjalan lulus, bukan seluruh rilis langsung ke produksi.
 
 ## Fondasi bersama (dibakukan sebelum 4.1)
 - Gunakan ID internal paket, referensi RUP, organisasi, OPD, tahun anggaran, dan source data yang telah ada. Jangan membuat identitas paket baru atau input data yang sama di beberapa modul.

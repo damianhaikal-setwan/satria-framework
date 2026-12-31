@@ -1,0 +1,46 @@
+SATRIA NEXT 4.2.0 — QA kandidat rilis 31 Desember 2026
+Basis: ZIP SATRIA-NEXT-4.1.0.zip (SHA-256 b8f54f523d2ae88ec9e2ec1e5e5e9b83195e029d6d62060a76cce950e9e21b3d)
+35/35 skrip Node lulus (33 regresi baseline termasuk IDP dan guard cakupan diperluas, + 2 compliance).
+PASS test_strict_opd_isolation.cjs
+PASS test_satria_pp_ecosystem_305956.cjs
+PASS test_multi_operator_followup.cjs
+PASS test_pbj2026_policy.cjs
+PASS test_spse_selection_doc_305957.cjs
+PASS test_smart_sync_engine.cjs
+PASS test_simple_login.cjs
+PASS test_cloud_session_race.cjs
+PASS test_document_audit_334.js
+PASS test_commercial_workspace_guard.cjs
+PASS test_release_hardening.cjs
+PASS test_backup_sync_and_restore.cjs
+PASS test_jkk_konsultansi_konstruksi.cjs
+PASS test_sync_health_reporting.cjs
+PASS test_rup_trash_exclusivity.cjs
+PASS test_nego_ppn_rounding_inaproc_20261108.cjs
+PASS test_operational_integrity.cjs
+PASS test_service_worker_cache.cjs
+PASS test_procurement_core_stage3.cjs
+PASS test_rup_classification_305958.cjs
+PASS test_package_owner_roster.cjs
+PASS test_sirup_dua_format_305959.cjs
+PASS test_cloud_scope_fail_closed.cjs
+PASS test_recovery_integrity_stage9.cjs
+PASS test_pbj2026_award_gate.cjs
+PASS test_release_version_consistency_305953.cjs
+PASS test_operator_studio_332.js
+PASS test_next4_foundation.js
+PASS test_v4_workspace.cjs
+PASS test_executive_briefing_visual_330.js
+PASS test_enterprise_401.cjs
+PASS test_idp_410.cjs
+PASS test_idp_410_ui.cjs
+PASS test_compliance_420.cjs
+PASS test_compliance_420_ui.cjs
+
+27/27 pemeriksaan keamanan statis lulus. test_refactor_integrity.py lulus (34 JS refactor, 24 CSS refactor).
+129 aset runtime dibangun dan SHA-256/ukuran dicocokkan satu per satu.
+Baru: proyeksi profil PL konstruksi, E-Purchasing dengan negosiasi harga, JKK perorangan (42/8/12), bentuk belum diketahui, pembatalan, sinyal HPS PPK vs rincian dan pagu, bukti negatif/missing, IDP sumber, ekspor escaping/formula, catatan sesi tidak mengubah sinyal data, perubahan sumber baseline, peran Viewer, logout. Provider workspace asli diuji dengan skenario synthetic scope OPD/TA, effective-role mismatch, cloud baseline belum siap dan baca saja.
+Browser test IDP diperluas untuk compliance (filter, catatan, unduh HTML, viewport, role), secara sintaks valid, belum dapat dijalankan pada browser nyata. Upaya browser runtime Chromium gagal karena /usr/lib/chromium/chromium tidak tersedia (exit 127). Tidak mengklaim uji visual atau staging/produksi/Supabase RLS lulus.
+Regulasi: metadata Perlem LKPP 3/2026, SE 3/2026, Perlem 2/2026 dan konteks Perpres 46/2025 ditinjau. Lampiran Perlem 3/2026 tidak dapat diperoleh penuh dalam lingkungan ini; tidak ada klaim validasi hukum atau aturan nilai baru. Daftar JKK membaca kriteria lama; MDP/aturan resmi tetap wajib diperiksa manual.
+Tidak ada perubahan SQL, Edge Functions, aturan RLS, kalkulator, generator dokumen resmi atau modul sync. Tidak ada storage baru; catatan sesi hanya di memori.
+Lihat PANDUAN-UPDATE-4.2.0.md untuk UAT, batasan, deploy dan rollback.
