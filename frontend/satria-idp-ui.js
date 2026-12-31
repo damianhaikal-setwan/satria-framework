@@ -11,7 +11,8 @@
   let state=null,getContext=null,serial=0;
   const host=()=>D.getElementById('satria-idp-host');
   const fresh=()=>({key:'',open:false,docs:[],applied:[],verified:new Set(),busy:false,notice:'',error:'',paste:'',pasteType:'other',rev:0,baseline:'',seq:0});
-  function erase(){serial++;state=null;const el=host();if(el)el.replaceChildren();}
+  function signal(){try{root.dispatchEvent?.(new root.Event('satria:idp-review-change'));}catch(_){}}
+  function erase(){serial++;state=null;const el=host();if(el)el.replaceChildren();signal();}
   function context(){
     try{return getContext?.()||null;}catch(_){return null;}
   }
@@ -48,6 +49,7 @@
     el.oninput=e=>{if(e.target.id==='idp-paste'){state.paste=e.target.value;e.stopPropagation();}};
     el.onchange=change;
     el.onclick=click;
+    signal();
   }
   function checkBefore(){const c=live();if(!c){erase();return null;}if(state.baseline!==JSON.stringify(c.baseline)){paint();return null;}return c;}
   function mutate(){state.verified.clear();state.rev++;state.notice='Hasil diperbarui. Verifikasi kembali isian yang tampil.';state.error='';}
@@ -142,5 +144,11 @@
   }
   root.addEventListener('satria:cloud-session-reset',erase);
   root.addEventListener('hashchange',()=>{const c=live();if(!c)erase();});
-  root.SATRIA_IDP=Object.freeze({mount});
+  // Scope-bound, read-only summary. No full document text or write capability is exposed.
+  function reviewSnapshot(key,baseline){
+    const c=live();
+    if(!c||c.key!==key||!state.open||state.busy||state.baseline!==JSON.stringify(baseline)||JSON.stringify(c.baseline)!==state.baseline)return null;
+    return {documents:state.docs.map(d=>({name:d.name,type:d.type,sha256:d.sha256||null})),rows:C.compare(state.docs,c.baseline).filter(r=>r.matches.length).map(r=>({key:r.key,label:r.label,status:r.status,value:r.value,current:r.current,verified:state.verified.has(r.key),sources:r.matches.map(x=>({name:x.doc,line:x.line,value:x.value,sha256:state.docs.find(d=>d.id===x.docId)?.sha256||null}))}))};
+  }
+  root.SATRIA_IDP=Object.freeze({mount,reviewSnapshot});
 })(typeof window!=='undefined'?window:null);

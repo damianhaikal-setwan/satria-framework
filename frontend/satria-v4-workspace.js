@@ -204,10 +204,10 @@
     const p=x.p;
     const cards=x.stages.map(s=>'<article class="v4-stage-card"><div class="v4-stage-top"><h4>'+H(s.label)+'</h4>'+badge(s.status==='na'?'Belum tercakup':s.status==='recorded'?'Indikator terisi':s.done+'/'+s.total+' tercatat',s.status==='recorded'?'success':s.status==='na'?'neutral':'warning')+'</div>'+s.checks.map(c=>'<div class="v4-check"><span aria-hidden="true" class="'+(c.ok?'yes':'no')+'">'+(c.ok?'✓':'○')+'</span>'+H(c.label)+'</div>').join('')+'<p>'+H(s.note||'Periksa sumber dan bukti sebelum menyatakan proses selesai.')+'</p>'+(s.target?go(s.target.page,p.id,'Buka modul',s.target):'')+'</article>').join('');
     const next=x.next?'<div class="v4-next"><div><small>Saran pekerjaan berikutnya</small><h3>'+H(x.next.label)+'</h3><p>'+H(x.next.checks.find(c=>!c.ok)?.label||'Periksa data paket')+'</p></div>'+go(x.next.target?.page||'workspace',p.id,'Lanjutkan',{...x.next.target,primary:true})+'</div>':'<div class="v4-next"><div><h3>'+H(x.status==='cancelled'?'Paket dibatalkan tercatat':'Tidak ada saran otomatis')+'</h3><p>Tinjau status dan dokumen sumber. SATRIA tidak menetapkan hasil pengadaan.</p></div></div>';
-    return '<div class="v4-shell no-print" data-v4-package="'+H(p.id)+'">'+hero(p.nama||'Paket Pengadaan','RUP '+text(p.rup||'—')+' · '+kindLabel[x.kind]+' · '+text(p.jenisPengadaan||'Jenis belum diisi'),go('workspace',null,'Semua paket')+go('doccenter',p.id,'Pusat dokumen',{primary:true}))+
+    return '<div class="v4-shell no-print" data-v4-package="'+H(p.id)+'">'+hero(p.nama||'Paket Pengadaan','RUP '+text(p.rup||'—')+' · '+kindLabel[x.kind]+' · '+text(p.jenisPengadaan||'Jenis belum diisi'),go('workspace',null,'Semua paket')+go('doccenter',p.id,'Pemeriksaan & dokumen',{primary:true}))+
       '<div class="v4-kpis">'+metric('Pagu paket',money(p.pagu),'Alokasi tercatat')+metric('HPS rincian',moneyMaybe(x.hps),x.hpsSource)+metric('Indikator data',x.done+'/'+x.total,'Bukan status pengesahan')+metric('Referensi bukti PP',fmt(x.evidence),'Catatan yang terhubung pada paket')+'</div>'+next+
       panel('Tahapan dan kelengkapan','<div class="v4-stage-grid">'+cards+'</div>')+
-      '<div class="v4-grid2">'+panel('Dokumen dan bukti','<p class="v4-muted">Pusat dokumen menggunakan generator yang sudah tersedia sesuai metode. Register catatan dan bukti menggunakan ruang kerja PP yang ada.</p><div class="v4-actions">'+go('doccenter',p.id,'Pusat dokumen',{primary:true})+evidenceLink(p)+'</div>')+panel('Tautan data asli','<div class="v4-actions">'+go(nativeTarget(p,x.kind).page,p.id,'Data paket',nativeTarget(p,x.kind))+(spse(p)?go('spse',p.id,'Monitoring SPSE'):go('paket',p.id,'Rincian dan HPS',{tab:'rincian'}))+go('satria360',p.id,'Analitik 360° lama')+'</div><p class="v4-muted">Tidak ada data baru yang ditulis oleh ruang kerja 360°. Perubahan tetap dilakukan di modul asli dengan izin akun yang berlaku.</p>')+'</div></div>';
+      '<div class="v4-grid2">'+panel('Dokumen dan bukti','<p class="v4-muted">Pusat dokumen menggunakan generator yang sudah tersedia sesuai metode. Register catatan dan bukti menggunakan ruang kerja PP yang ada.</p><div class="v4-actions">'+go('doccenter',p.id,'Pemeriksaan & dokumen',{primary:true})+evidenceLink(p)+'</div>')+panel('Tautan data asli','<div class="v4-actions">'+go(nativeTarget(p,x.kind).page,p.id,'Data paket',nativeTarget(p,x.kind))+(spse(p)?go('spse',p.id,'Monitoring SPSE'):go('paket',p.id,'Rincian dan HPS',{tab:'rincian'}))+go('satria360',p.id,'Analitik 360° lama')+'</div><p class="v4-muted">Tidak ada data baru yang ditulis oleh ruang kerja 360°. Perubahan tetap dilakukan di modul asli dengan izin akun yang berlaku.</p>')+'</div></div>';
   }
   function documentCatalog(x){
     const p=x.p;
@@ -231,7 +231,7 @@
     const cards=rows.map(d=>'<article class="v4-doc-card"><small>'+H(d.group)+'</small><h4>'+H(d.label)+'</h4>'+badge(docStates[d.state],d.available?(d.state==='missing'||d.state==='manual'?'warning':d.state==='recorded'?'success':'info'):'neutral')+(d.missing?.length?'<details><summary>'+d.missing.length+' isian perlu diperiksa</summary><ul>'+d.missing.map(c=>'<li>'+H(c.label)+'</li>').join('')+'</ul></details>':'')+(d.manual?.length?'<p>'+d.manual.length+' pemeriksaan manual diperlukan.</p>':'')+(d.available?go(d.target.page,p.id,'Buka generator',{...d.target}):'<p>Gunakan dokumen resmi sesuai metode dan verifikasi pejabat.</p>')+'</article>').join('');
     return '<div class="v4-shell no-print" data-v4-package="'+H(p.id)+'">'+hero('Pusat Dokumen','Paket '+text(p.nama||p.rup)+' · RUP '+text(p.rup||'—')+' · '+kindLabel[x.kind],go('doccenter',null,'Ganti paket')+go('workspace',p.id,'Ruang kerja 360°',{primary:true}))+
       '<div class="v4-kpis">'+metric('Katalog kontekstual',fmt(all.length),'Daftar generator / model')+metric('Model tersedia',fmt(all.filter(d=>d.available).length),'Bukan dokumen final')+metric('Isian perlu dilengkapi',fmt(all.filter(d=>d.state==='missing').length),'Berdasarkan pemeriksaan yang ada')+metric('Pemeriksaan manual',fmt(all.filter(d=>d.state==='manual'||d.state==='module').length),'Tinjau di generator')+'</div>'+
-      '<div id="satria-idp-host" class="no-print"></div><section class="v4-panel"><div class="v4-panel-head"><h3>Pilihan dokumen</h3><label>Kelompok<select id="v4-doc-group"><option value="all">Semua</option>'+groups.map(g=>'<option value="'+H(g)+'" '+(g===typesFilter?'selected':'')+'>'+H(g)+'</option>').join('')+'</select></label></div><p class="v4-muted">Template adalah bantuan administrasi. Ketersediaan, isian lengkap dan cetakan bukan bukti penetapan atau kepatuhan. Pilih dokumen yang berlaku pada paket dan periksa sumber resmi.</p><div class="v4-doc-grid">'+(cards||noData(all.length?'Tidak ada dokumen dalam kelompok ini.':'Belum ada generator yang direkomendasikan untuk metode ini. Konfirmasi jenis, metode dan dokumen resmi.'))+'</div><div class="v4-actions">'+go('dok',p.id,'Buka studio dokumen asli')+evidenceLink(p)+'</div></section></div>';
+      '<div id="satria-idp-host" class="no-print"></div><div id="satria-compliance-host" class="no-print"></div><section class="v4-panel"><div class="v4-panel-head"><h3>Pilihan dokumen</h3><label>Kelompok<select id="v4-doc-group"><option value="all">Semua</option>'+groups.map(g=>'<option value="'+H(g)+'" '+(g===typesFilter?'selected':'')+'>'+H(g)+'</option>').join('')+'</select></label></div><p class="v4-muted">Template adalah bantuan administrasi. Ketersediaan, isian lengkap dan cetakan bukan bukti penetapan atau kepatuhan. Pilih dokumen yang berlaku pada paket dan periksa sumber resmi.</p><div class="v4-doc-grid">'+(cards||noData(all.length?'Tidak ada dokumen dalam kelompok ini.':'Belum ada generator yang direkomendasikan untuk metode ini. Konfirmasi jenis, metode dan dokumen resmi.'))+'</div><div class="v4-actions">'+go('dok',p.id,'Buka studio dokumen asli')+evidenceLink(p)+'</div></section></div>';
   }
   function page(mode='work'){
     const id=S.ui.pid;
@@ -326,11 +326,29 @@
     render();
     return true;
   }
+  // Compliance uses the same guarded package context, no extra database or sync path.
+  function complianceContext(){
+    const base=idpContext(),core=root.SATRIA_COMPLIANCE_CORE;
+    if(!base||!core)return null;
+    const p=lookup(base.id),c=context();
+    if(!p)return null;
+    const bank=selectVisible(S.rupBank,c).filter(r=>String(r.opd)===String(p.opd)&&Number(r.tahun)===Number(p.tahun));
+    const links=[...new Set((typeof satriaRupLinks==='function'?satriaRupLinks(p):arr(p.rupBankIds).concat(p.rupBankId||[])).filter(Boolean).map(String))];
+    const linked=links.length?links.every(id=>bank.some(r=>String(r.id)===id))&&yes(p.rup)&&bank.some(r=>String(r.id)===links[0]&&norm(r.rup)===norm(p.rup)):yes(p.rup)&&bank.filter(r=>norm(r.rup)===norm(p.rup)).length===1;
+    const financial=root.SATRIA_PL_INTEGRATION?.financial?.(p,bank)||{};
+    const jkk=financial.kind?.jkk?root.SATRIA_JKK_CORE?.model?.(p.kkJkk):null;
+    const idp=root.SATRIA_IDP?.reviewSnapshot?.(base.key,base.baseline);
+    const result=core.evaluate({p,baseline:base.baseline,financial,rupLinked:linked,jkk,schema:root.SATRIA_JKK_SCHEMA,policy:root.SATRIA_PBJ_POLICY?.regulatoryContext?.(p),idp});
+    const kind=classify(p,financial.kind),target=nativeTarget(p,kind);
+    const actions={package:allowed(target.page)?go(target.page,p.id,'Data paket',target):'',cost:kind==='jkk'&&allowed('jkk')?go('jkk',p.id,'Biaya / HPS JKK',{step:'biaya'}):kind==='spse'&&allowed('spse')?go('spse',p.id,'Monitoring SPSE'):allowed('paket')?go('paket',p.id,'Rincian / HPS',{tab:'rincian'}):'',docs:allowed('dok')?go('dok',p.id,'Studio dokumen'):'',evidence:allowed('kerja')?evidenceLink(p):'',jkk:kind==='jkk'&&allowed('jkk')?go('jkk',p.id,'Buka KK JKK'):'',spse:kind==='spse'&&allowed('spse')?go('spse',p.id,'Monitoring SPSE'):''};
+    return {...base,result,actions,idpBasis:idp?.documents||[],canAnnotate:['Admin','Operator'].includes(cur()?.role)};
+  }
   function enhance(){
     // Preserve all legacy pages. Add a scoped shortcut to package and document views.
     const pg=S.ui.page,main=root.document.getElementById('main');
     if(!main)return;
     try{root.SATRIA_IDP?.mount?.(idpContext);}catch(_){const el=root.document.getElementById('satria-idp-host');if(el)el.textContent='Pemeriksaan dokumen tidak dapat ditampilkan. Muat ulang aplikasi untuk mencoba lagi.';}
+    try{root.SATRIA_COMPLIANCE?.mount?.(complianceContext);}catch(_){const el=root.document.getElementById('satria-compliance-host');if(el)el.textContent='Matriks pemeriksaan belum dapat ditampilkan. Muat ulang aplikasi.';}
     if(['paket','jkk','spse','dok','kerja','satria360'].includes(pg)){
       const p=lookup(pg==='dok'?S.ui.dpid:S.ui.pid);
       if(p){const el=root.document.createElement('div');el.className='v4-context-links no-print';el.innerHTML=navActions(p);main.prepend(el);}
