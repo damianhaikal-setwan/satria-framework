@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),C=require('../frontend/satria-compliance-core.js');
+let html='',events={},downloads=[],fields={},host={get innerHTML(){return html},set innerHTML(v){html=v},replaceChildren(){html=''},querySelector(q){if(q==='.ice-notice')return {textContent:''};return {value:fields[q.match(/"([^"]+)"/)?.[1]]||''}}};
+let current={key:'scopeA',id:'p1',opd:'o1',baseline:{rup:'12345678',nama:'Nama Uji',tahun:2026,pagu:100,jenis:'Pekerjaan Konstruksi',metode:'Pengadaan Langsung'},canAnnotate:true,actions:{}};
+function result(c){return C.evaluate({baseline:c.baseline,p:{},financial:{complete:true,total:200},idp:{documents:[{}],rows:[{key:'rup',label:'Kode <RUP>',status:'different',current:'12345678',value:'87654321',sources:[]}]}})}
+current.result=result(current);
+const w={SATRIA_COMPLIANCE_CORE:C,document:{getElementById:id=>id==='satria-compliance-host'?host:null,createElement:()=>({click(){downloads.push(this.download)},remove(){}}),body:{append(){}}},location:{hash:'#doccenter/p1'},addEventListener:(k,f)=>events[k]=f,confirm:()=>true};
+vm.runInNewContext(fs.readFileSync(require.resolve('../frontend/satria-compliance-ui.js'),'utf8'),{window:w,Blob,URL,setTimeout});
+const mount=()=>w.SATRIA_COMPLIANCE.mount(()=>current),click=(a,extra={})=>host.onclick({target:{closest:()=>({dataset:{iceAction:a,...extra}})},preventDefault(){},stopPropagation(){}});
+mount();assert(html.includes('Buka matriks'));click('open');assert(html.includes('Kode &lt;RUP&gt;'));assert(!html.includes('Kode <RUP>'));click('filter',{iceStatus:'attention'});assert(html.includes('IDP-rup'));click('select',{iceId:'IDP-rup'});fields={status:'na',note:'',evidence:''};click('save',{iceId:'IDP-rup'});assert(html.includes('data-ice-field="note"'));fields={status:'checked',note:'Tinjauan rahasia',evidence:'R-001'};click('save',{iceId:'IDP-rup'});assert(html.includes('Sudah ditinjau'));assert(html.includes('Perlu tindak lanjut'));click('html');click('csv');click('json');assert.equal(downloads.length,3);
+current={...current,baseline:{...current.baseline,pagu:500}};current.result=result(current);events['satria:idp-review-change']();assert(!html.includes('Sudah ditinjau'));assert(html.includes('direset'));
+current={...current,key:'scopeB',canAnnotate:false};mount();click('open');assert(!html.includes('Catatan tinjauan'));assert(html.includes('hanya membaca'));
+current=null;events['satria:cloud-session-reset']();assert.equal(html,'');console.log('PASS compliance UI: scoped reset, escaped output, note separate from machine, filter, downloads, changed baseline, Viewer and logout.');

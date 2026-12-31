@@ -39,6 +39,16 @@ state.ui.page='doccenter';html=api.page('docs');assert(html.includes('Nota Dinas
 state.ui.pid='jkk-1';html=api.page('docs');assert(html.includes('Kertas Kerja Reviu Persiapan'));assert(html.includes('data-v4-jkk="dokumen"'));assert.equal((html.match(/class="v4-doc-card"/g)||[]).length,10);
 state.ui.pid='tender-1';html=api.page('docs');assert(!html.includes('Nota Dinas'));assert(html.includes('Belum ada generator yang direkomendasikan'));
 state.ui.pid='forbidden';html=api.page('docs');assert(html.includes('Paket tidak tersedia'));assert(!html.includes('RAHASIA'));
-ctx.SATRIA_SYNC_HEALTH.inspect=()=>({authenticated:false,baselineLoaded:false});html=api.dashboard();assert(!html.includes('Barang &lt;b&gt;'));assert(!html.includes('Tender simulasi'));
+// 4.2 actual workspace provider: scoping, E-P variant, JKK, IDP, fail closed.
+let compliance;
+ctx.SATRIA_COMPLIANCE_CORE=require('../frontend/satria-compliance-core.js');
+ctx.SATRIA_COMPLIANCE={mount:provider=>{compliance=provider();}};
+ctx.SATRIA_IDP={reviewSnapshot:(key,baseline)=>({documents:[{name:'fixture'}],rows:[{key:'rup',label:'Kode RUP',status:'different',value:'999',current:baseline.rup,sources:[]}]})};
+doc.getElementById=id=>id==='main'?{}:null;
+state.ui.pid='ep-1';api.enhance();assert(compliance.result.profile.includes('E-Purchasing'));assert(compliance.result.rows.some(r=>r.id==='IDP-rup'));assert(!JSON.stringify(compliance).includes('RAHASIA'));
+state.ui.pid='jkk-1';api.enhance();assert(compliance.result.rows.some(r=>r.id==='JR-rev-01'));
+state.ui.pid='forbidden';api.enhance();assert.equal(compliance,null);
+state.ui.pid='ep-1';ctx.SATRIA_CLOUD_ROLE='viewer';api.enhance();assert.equal(compliance,null,'mismatched effective role fail closed');ctx.SATRIA_CLOUD_ROLE='operator';
+ctx.SATRIA_SYNC_HEALTH.inspect=()=>({authenticated:false,baselineLoaded:false});api.enhance();assert.equal(compliance,null);html=api.dashboard();assert(!html.includes('Barang &lt;b&gt;'));assert(!html.includes('Tender simulasi'));
 assert.equal(JSON.stringify(state.paket),before,'read projection must not mutate packages');
 console.log('PASS SATRIA 4.0: scoped models, fail-closed session, metrics, cancellation, NA, contextual JKK/SPSE/E-P documents, escaping, routes, no business mutation.');

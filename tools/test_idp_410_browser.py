@@ -77,15 +77,32 @@ try:
         with page.expect_download() as download:
             page.locator('[data-idp-action=csv]').click()
         assert download.value.suggested_filename.endswith('.csv')
+        page.locator('[data-ice-action=open]').click()
+        assert 'E-Purchasing' in page.locator('.ice-heading').inner_text()
+        page.locator('[data-ice-filter=group]').select_option('dpp')
+        row=page.locator('.ice-row').filter(has_text='Perbandingan dokumen: Kode RUP')
+        assert row.count()==1
+        row.locator('[data-ice-action=select]').click()
+        row.locator('[data-ice-field=status]').select_option('checked')
+        row.locator('[data-ice-field=note]').fill('Bukti telah dibaca')
+        row.locator('[data-ice-action=save]').click()
+        assert 'Sudah ditinjau' in page.locator('.ice-row').filter(has_text='Perbandingan dokumen: Kode RUP').inner_text()
+        with page.expect_download() as download:
+            page.locator('[data-ice-action=html]').click()
+        assert download.value.suggested_filename.endswith('.html')
         for width in (1440,1024,768,390,320):
             page.set_viewport_size({'width':width,'height':900});page.wait_for_timeout(120)
             assert page.evaluate("""()=>{const el=document.querySelector('.idp-panel');return el.scrollWidth<=el.clientWidth+2}"""),width
+            assert page.evaluate("()=>{const el=document.querySelector('.ice-panel');return el.scrollWidth<=el.clientWidth+2}"),width
         page.emulate_media(media='print');assert not page.locator('#satria-idp-host').is_visible();page.emulate_media(media='screen')
         page.evaluate("S.ui.user='qav';render()")
         page.wait_for_selector('[data-idp-action=open]')
         assert page.locator('.idp-source').count()==0
         page.locator('[data-idp-action=open]').click()
         assert 'hanya dapat membandingkan' in page.locator('.idp-body').inner_text()
+        page.locator('[data-ice-action=open]').click()
+        assert page.locator('[data-ice-action=select]').count()==0
+        assert 'hanya membaca' in page.locator('.ice-callout').inner_text()
         assert not errors,errors
         browser.close()
         print('PASS browser: native PDF/DOCX, source/verification UI, guard, CSV, viewport and print, role reset.')
